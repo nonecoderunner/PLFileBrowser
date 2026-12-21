@@ -21,7 +21,7 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 
 1. **Klona repot:**
    ```cmd
-   git clone https://github.com
+   git clone https://github.com/nonecoderunner/PLFileBrowser
    cd PLFileBrowser
    ```
 
