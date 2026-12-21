@@ -34,7 +34,7 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
    ```cmd
    dotnet build -c Release
    ```
-   Den färdiga programfilen hamnar i `bin\Release\net11.0-windows\NCFileBrowser.exe`.
+   Den färdiga programfilen hamnar i `bin\Release\net11.0-windows\PLFileBrowser.exe`.
 
 ## Kortkommandon
 
