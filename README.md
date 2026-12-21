@@ -2,7 +2,7 @@
 
 En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-stil, byggd i C# (.NET 11 WinForms) med direktintegration för **Everything (`es.exe`)**.
 
-![Skärmdump av PLFileBrowser](screenshot.png)
+![Skärmdump av PLFileBrowser](example1.png)
 
 ## Funktioner
 
