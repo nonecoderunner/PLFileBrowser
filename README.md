@@ -11,8 +11,43 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 * **Multimarkering:** Markera flera filer och mappar med `Insert`, `Space`, `Ctrl+A` eller `Shift`/`Ctrl` + klick.
 * **Filhantering med realtidsstatistik:** Kopiera (`F5`), flytta (`F6`), skapa mapp (`F7`) och ta bort (`F8`) med förloppsmätare i procent, MB/s och möjlighet att avbryta med `Esc`.
 
-## Länkar & Krav
+## Förkrav
 
-* **Ladda ner / Källkod:** [PLFileBrowser på GitHub](https://github.com)
-* **Sökverktyg:** Kräver [Everything CLI (`es.exe`)](https://voidtools.com) i Windows `PATH` för sökfunktionen.
+* **Windows 10 / 11**
+* **[.NET 11 SDK](https://microsoft.com)** (för att bygga och köra från källkod)
+* **[Everything](https://voidtools.com)** igång i bakgrunden samt **`es.exe` (Everything CLI)** i din Windows `PATH` för att sökfunktionen ska fungera.
+
+## Kom igång (Bygg & Kör)
+
+1. **Klona repot:**
+   ```cmd
+   git clone https://github.com
+   cd PLFileBrowser
+   ```
+
+2. **Kör direkt från terminalen:**
+   ```cmd
+   dotnet run
+   ```
+
+3. **Bygg en färdig `.exe` (valfritt):**
+   ```cmd
+   dotnet build -c Release
+   ```
+   Den färdiga programfilen hamnar i `bin\Release\net11.0-windows\NCFileBrowser.exe`.
+
+## Kortkommandon
+
+| Tangent | Åtgärd |
+| :--- | :--- |
+| `Tab` | Byt aktiv panel |
+| `Enter` | Öppna mapp eller fil |
+| `Backspace` | Gå upp en mappnivå |
+| `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
+| `Ctrl + A` | Markera/avmarkera alla i panelen |
+| `F5` | Kopiera markerade objekt |
+| `F6` | Flytta markerade objekt |
+| `F7` | Skapa ny mapp |
+| `F8` / `Delete` | Ta bort markerade objekt |
+| `Ctrl + F` / `Alt + F7` | Sök med Everything (`es.exe`) |
 
