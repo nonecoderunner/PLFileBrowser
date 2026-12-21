@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace PLFileBrowser
+{
+    public sealed class TransferProgress
+    {
+        public string CurrentFile { get; init; } = "";
+        public double SpeedBytesPerSec { get; init; }
+        public long BytesCopied { get; init; }
+        public long TotalBytes { get; init; }
+        public int Percent => TotalBytes > 0 ? (int)Math.Min(100, (BytesCopied * 100L) / TotalBytes) : 0;
+    }
+
+    public static class FileService
+    {
+        public static string[] GetDirectories(string path) => Directory.GetDirectories(path);
+        public static string[] GetFiles(string path) => Directory.GetFiles(path);
+
+        public static long CalculateTotalBytes(IEnumerable<string> paths)
+        {
+            long total = 0;
+            foreach (var path in paths)
+            {
+                if (File.Exists(path))
+                {
+                    try { total += new FileInfo(path).Length; } catch { }
+                }
+                else if (Directory.Exists(path))
+                {
+                    foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+                    {
+                        try { total += new FileInfo(file).Length; } catch { }
+                    }
+                }
+            }
+            return total;
+        }
+
+        public static void CopyMany(IReadOnlyList<string> sources, string destDir, bool overwrite = true, IProgress<TransferProgress>? progress = null, CancellationToken ct = default)
+        {
+            long totalBytes = CalculateTotalBytes(sources);
+            long copiedBytes = 0;
+            var sw = Stopwatch.StartNew();
+
+            foreach (var source in sources)
+            {
+                ct.ThrowIfCancellationRequested();
+                var dest = Path.Combine(destDir, Path.GetFileName(source));
+                if (Directory.Exists(source))
+                    DirectoryCopy(source, dest, overwrite, progress, sw, ref copiedBytes, totalBytes, ct);
+                else if (File.Exists(source))
+                    CopyFileWithProgress(source, dest, overwrite, progress, sw, ref copiedBytes, totalBytes, ct);
+            }
+        }
+
+        public static void MoveMany(IReadOnlyList<string> sources, string destDir, bool overwrite = true, IProgress<TransferProgress>? progress = null, CancellationToken ct = default)
+        {
+            long totalBytes = CalculateTotalBytes(sources);
+            long copiedBytes = 0;
+            var sw = Stopwatch.StartNew();
+
+            foreach (var source in sources)
+            {
+                ct.ThrowIfCancellationRequested();
+                var dest = Path.Combine(destDir, Path.GetFileName(source));
+                bool sameRoot = Path.GetPathRoot(source)?.Equals(Path.GetPathRoot(dest), StringComparison.OrdinalIgnoreCase) == true;
+
+                if (Directory.Exists(source))
+                {
+                    if (sameRoot)
+                    {
+                        progress?.Report(new TransferProgress { CurrentFile = Path.GetFileName(source), TotalBytes = Math.Max(1, totalBytes), BytesCopied = Math.Max(1, totalBytes) });
+                        if (Directory.Exists(dest) && overwrite)
+                            Directory.Delete(dest, true);
+                        Directory.Move(source, dest);
+                    }
+                    else
+                    {
+                        DirectoryCopy(source, dest, overwrite, progress, sw, ref copiedBytes, totalBytes, ct);
+                        Directory.Delete(source, true);
+                    }
+                }
+                else if (File.Exists(source))
+                {
+                    if (sameRoot)
+                    {
+                        progress?.Report(new TransferProgress { CurrentFile = Path.GetFileName(source), TotalBytes = Math.Max(1, totalBytes), BytesCopied = Math.Max(1, totalBytes) });
+                        File.Move(source, dest, overwrite);
+                    }
+                    else
+                    {
+                        CopyFileWithProgress(source, dest, overwrite, progress, sw, ref copiedBytes, totalBytes, ct);
+                        File.Delete(source);
+                    }
+                }
+            }
+        }
+
+        public static void DeleteMany(IEnumerable<string> paths)
+        {
+            foreach (var path in paths)
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                else if (Directory.Exists(path))
+                    Directory.Delete(path, true);
+            }
+        }
+
+        public static void OpenWithDefaultApp(string path)
+        {
+            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        }
+
+        public static void CreateFolder(string parent, string name)
+        {
+            Directory.CreateDirectory(Path.Combine(parent, name));
+        }
+
+        public static async Task<List<string>> SearchWithEsAsync(string query, string? scopePath = null, int maxResults = 500)
+        {
+            var results = new List<string>();
+            if (string.IsNullOrWhiteSpace(query))
+                return results;
+
+            var args = string.IsNullOrWhiteSpace(scopePath)
+                ? $"-n {maxResults} \"{query}\""
+                : $"-n {maxResults} -path \"{scopePath}\" \"{query}\"";
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "es.exe",
+                Arguments = args,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
+            };
+
+            using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Kunde inte starta es.exe.");
+            while (!proc.StandardOutput.EndOfStream)
+            {
+                var line = await proc.StandardOutput.ReadLineAsync();
+                if (!string.IsNullOrWhiteSpace(line))
+                    results.Add(line);
+            }
+            await proc.WaitForExitAsync();
+            return results;
+        }
+
+        private static void DirectoryCopy(string sourceDirName, string destDirName, bool overwrite, IProgress<TransferProgress>? progress, Stopwatch sw, ref long copiedBytes, long totalBytes, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            var dirInfo = new DirectoryInfo(sourceDirName);
+            if (!dirInfo.Exists) return;
+
+            Directory.CreateDirectory(destDirName);
+
+            foreach (var file in dirInfo.GetFiles())
+                CopyFileWithProgress(file.FullName, Path.Combine(destDirName, file.Name), overwrite, progress, sw, ref copiedBytes, totalBytes, ct);
+
+            foreach (var subdir in dirInfo.GetDirectories())
+                DirectoryCopy(subdir.FullName, Path.Combine(destDirName, subdir.Name), overwrite, progress, sw, ref copiedBytes, totalBytes, ct);
+        }
+
+        private static void CopyFileWithProgress(string sourceFile, string destFile, bool overwrite, IProgress<TransferProgress>? progress, Stopwatch sw, ref long copiedBytes, long totalBytes, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            var fileMode = overwrite ? FileMode.Create : FileMode.CreateNew;
+            var buffer = new byte[1024 * 1024];
+            string fileName = Path.GetFileName(sourceFile);
+            long lastReportMs = 0;
+
+            try
+            {
+                using var src = new FileStream(sourceFile, FileMode.Open, FileAccess.Read, FileShare.Read, buffer.Length, FileOptions.SequentialScan);
+                using var dst = new FileStream(destFile, fileMode, FileAccess.Write, FileShare.None, buffer.Length);
+
+                int read;
+                while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    dst.Write(buffer, 0, read);
+                    copiedBytes += read;
+
+                    long nowMs = sw.ElapsedMilliseconds;
+                    if (nowMs - lastReportMs >= 150 || copiedBytes >= totalBytes)
+                    {
+                        lastReportMs = nowMs;
+                        double sec = Math.Max(0.001, sw.Elapsed.TotalSeconds);
+                        progress?.Report(new TransferProgress
+                        {
+                            CurrentFile = fileName,
+                            SpeedBytesPerSec = copiedBytes / sec,
+                            BytesCopied = copiedBytes,
+                            TotalBytes = totalBytes
+                        });
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Städa bort den halvkopierade filen så inget skräp blir kvar
+                try { if (File.Exists(destFile)) File.Delete(destFile); } catch { }
+                throw;
+            }
+        }
+    }
+}
