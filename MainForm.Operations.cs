@@ -470,13 +470,15 @@ namespace PLFileBrowser
                 List.GotFocus += (s, e) => onActivate(this);
                 List.Click += (s, e) => onActivate(this);
                 List.DoubleClick += (s, e) => onOpen(this);
-                List.MouseUp += (s, e) =>
+                List.MouseDown += (s, e) =>
                 {
                     if (e.Button == MouseButtons.Right)
                     {
+                        onActivate(this);
                         var hit = List.GetItemAt(e.X, e.Y);
                         if (hit?.Tag is FileEntry entry)
                         {
+                            List.SelectedItems.Clear();
                             hit.Selected = true;
                             hit.Focused = true;
                             onCopyPath(entry.FullPath);
@@ -487,6 +489,7 @@ namespace PLFileBrowser
                         }
                     }
                 };
+
                 List.KeyDown += (s, e) =>
                 {
                     if (e.KeyCode == Keys.Enter)

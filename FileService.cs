@@ -158,14 +158,23 @@ namespace PLFileBrowser
                 return results;
 
             var flags = $"-n {maxResults} -csv -no-header -size -dm -attributes -date-format 1";
-            var args = string.IsNullOrWhiteSpace(scopePath)
-                ? $"{flags} \"{query}\""
-                : $"{flags} -path \"{scopePath}\" \"{query}\"";
+            string searchExpr;
+
+            if (string.IsNullOrWhiteSpace(scopePath))
+            {
+                searchExpr = $"\"{query.Replace("\"", "")}\"";
+            }
+            else
+            {
+                string cleanPath = scopePath.TrimEnd('\\');
+                string cleanQuery = query.Replace("\"", "");
+                searchExpr = $"\"{cleanPath}\\\\\" \"{cleanQuery}\"";
+            }
 
             var psi = new ProcessStartInfo
             {
                 FileName = "es.exe",
-                Arguments = args,
+                Arguments = $"{flags} {searchExpr}",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -174,6 +183,8 @@ namespace PLFileBrowser
             };
 
             using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Kunde inte starta es.exe.");
+
+            var errorTask = proc.StandardError.ReadToEndAsync();
             string? line;
             while ((line = await proc.StandardOutput.ReadLineAsync()) is not null)
             {
@@ -182,7 +193,12 @@ namespace PLFileBrowser
                 if (hit != null)
                     results.Add(hit);
             }
+
             await proc.WaitForExitAsync();
+            string err = await errorTask;
+            if (proc.ExitCode != 0 && results.Count == 0 && !string.IsNullOrWhiteSpace(err))
+                throw new InvalidOperationException(err.Trim());
+
             return results;
         }
 
