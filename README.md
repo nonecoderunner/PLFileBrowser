@@ -24,8 +24,7 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 
 1. **Clone the repository:**
    ```cmd
-   git clone https://github.com
-   cd PLFileBrowser
+   git clone https://github.com/nonecoderunner/PLFileBrowser   cd PLFileBrowser
    ```
 
 2. **Run directly from the terminal:**
