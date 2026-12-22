@@ -1,53 +1,114 @@
-# PLFileBrowser
+\# PLFileBrowser
 
-En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-stil, byggd i C# (.NET 11 WinForms) med direktintegration för **Everything (`es.exe`)**.
 
-![Skärmdump av PLFileBrowser](example1.png)
 
-## Funktioner
+\*\*English\*\* | \[Svenska](README.sv.md)
 
-* **Två paneler med tangentbordsstyrning:** Byt panel med `Tab`, navigera med piltangenterna, gå upp en nivå med `Backspace` och öppna med `Enter`.
-* **Blixtsnabb sökning med Everything (`es.exe`):** Tryck `Ctrl+F` eller `Alt+F7` för att söka i aktuell mapp eller över hela datorn.
-* **Multimarkering:** Markera flera filer och mappar med `Insert`, `Space`, `Ctrl+A` eller `Shift`/`Ctrl` + klick.
-* **Filhantering med realtidsstatistik:** Kopiera (`F5`), flytta (`F6`), skapa mapp (`F7`) och ta bort (`F8`) med förloppsmätare i procent, MB/s och möjlighet att avbryta med `Esc`.
 
-## Förkrav
 
-* **Windows 10 / 11**
-* **[.NET 11 SDK](https://microsoft.com)** (för att bygga och köra från källkod)
-* **[Everything](https://voidtools.com)** igång i bakgrunden samt **`es.exe` (Everything CLI)** i din Windows `PATH` för att sökfunktionen ska fungera.
+A fast, dual-pane file manager for Windows in classic Norton Commander style, built in C# (.NET 11 WinForms) with direct integration for \*\*Everything (`es.exe`)\*\*.
 
-## Kom igång (Bygg & Kör)
 
-1. **Klona repot:**
-   ```cmd
-   git clone https://github.com/nonecoderunner/PLFileBrowser
-   cd PLFileBrowser
-   ```
 
-2. **Kör direkt från terminalen:**
-   ```cmd
-   dotnet run
-   ```
+!\[Screenshot of PLFileBrowser](example1.png)
 
-3. **Bygg en färdig `.exe` (valfritt):**
-   ```cmd
-   dotnet build -c Release
-   ```
-   Den färdiga programfilen hamnar i `bin\Release\net11.0-windows\PLFileBrowser.exe`.
 
-## Kortkommandon
 
-| Tangent | Åtgärd |
+\## Features
+
+
+
+\* \*\*Dual-pane keyboard navigation:\*\* Switch panes with `Tab`, navigate with arrow keys, go up one level with `Backspace`, and open with `Enter`.
+
+\* \*\*Blazing-fast search with Everything (`es.exe`):\*\* Press `Ctrl+F` or `Alt+F7` to search within the current folder or across the entire PC.
+
+\* \*\*Multi-selection:\*\* Tag multiple files and folders using `Insert`, `Space`, `Ctrl+A`, or `Shift`/`Ctrl` + click.
+
+\* \*\*File operations with real-time stats:\*\* Rename (`F2`), copy (`F5`), move (`F6`), create folder (`F7`), and delete (`F8`) with progress bars showing percentage, MB/s, and cancellation via `Esc`.
+
+\* \*\*Bilingual UI (English / Swedish):\*\* Switch the entire interface language on the fly using the `EN` / `SV` button in the top bar.
+
+
+
+\## Prerequisites
+
+
+
+\* \*\*Windows 10 / 11\*\*
+
+\* \*\*\[.NET 11 SDK](https://microsoft.com)\*\* (to build and run from source)
+
+\* \*\*\[Everything](https://voidtools.com)\*\* running in the background and \*\*`es.exe` (Everything CLI)\*\* in your Windows `PATH` for search functionality.
+
+
+
+\## Getting Started (Build \& Run)
+
+
+
+1\. \*\*Clone the repository:\*\*
+
+&#x20;  ```cmd
+
+&#x20;  git clone https://github.com/nonecoderunner/PLFileBrowser
+
+&#x20;  cd PLFileBrowser
+
+&#x20;  ```
+
+
+
+2\. \*\*Run directly from the terminal:\*\*
+
+&#x20;  ```cmd
+
+&#x20;  dotnet run
+
+&#x20;  ```
+
+
+
+3\. \*\*Build a standalone `.exe` (optional):\*\*
+
+&#x20;  ```cmd
+
+&#x20;  dotnet build -c Release
+
+&#x20;  ```
+
+&#x20;  The compiled executable will be located at `bin\\Release\\net11.0-windows\\PLFileBrowser.exe`.
+
+
+
+\## Keyboard Shortcuts
+
+
+
+| Key | Action |
+
 | :--- | :--- |
-| `Tab` | Byt aktiv panel |
-| `Enter` | Öppna mapp eller fil |
-| `Backspace` | Gå upp en mappnivå |
-| `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
-| `Ctrl + A` | Markera/avmarkera alla i panelen |
-| `F5` | Kopiera markerade objekt |
-| `F6` | Flytta markerade objekt |
-| `F7` | Skapa ny mapp |
-| `F8` / `Delete` | Ta bort markerade objekt |
-| `Ctrl + F` / `Alt + F7` | Sök med Everything (`es.exe`) |
+
+| `Tab` | Switch active pane |
+
+| `Enter` | Open folder or file |
+
+| `Backspace` | Go up one folder level |
+
+| `Insert` / `Space` | Tag/untag item and advance to next |
+
+| `Ctrl + A` | Tag/untag all items in active pane |
+
+| `F2` | Rename selected file or folder |
+
+| `F5` | Copy selected/tagged items |
+
+| `F6` | Move selected/tagged items |
+
+| `F7` | Create new folder |
+
+| `F8` / `Delete` | Delete selected/tagged items |
+
+| `Ctrl + F` / `Alt + F7` | Search with Everything (`es.exe`) |
+
+
 
