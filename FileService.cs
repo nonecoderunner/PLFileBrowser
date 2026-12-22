@@ -16,6 +16,14 @@ namespace PLFileBrowser
         public int Percent => TotalBytes > 0 ? (int)Math.Min(100, (BytesCopied * 100L) / TotalBytes) : 0;
     }
 
+    public sealed class EsSearchHit
+    {
+        public string FullPath { get; init; } = "";
+        public bool IsDirectory { get; init; }
+        public long Size { get; init; }
+        public string Modified { get; init; } = "";
+    }
+
     public static class FileService
     {
         public static string[] GetDirectories(string path) => Directory.GetDirectories(path);
@@ -143,15 +151,16 @@ namespace PLFileBrowser
                 Directory.Move(sourcePath, destPath);
         }
 
-        public static async Task<List<string>> SearchWithEsAsync(string query, string? scopePath = null, int maxResults = 500)
+        public static async Task<List<EsSearchHit>> SearchWithEsAsync(string query, string? scopePath = null, int maxResults = 500)
         {
-            var results = new List<string>();
+            var results = new List<EsSearchHit>();
             if (string.IsNullOrWhiteSpace(query))
                 return results;
 
+            var flags = $"-n {maxResults} -csv -no-header -size -dm -attributes -date-format 1";
             var args = string.IsNullOrWhiteSpace(scopePath)
-                ? $"-n {maxResults} \"{query}\""
-                : $"-n {maxResults} -path \"{scopePath}\" \"{query}\"";
+                ? $"{flags} \"{query}\""
+                : $"{flags} -path \"{scopePath}\" \"{query}\"";
 
             var psi = new ProcessStartInfo
             {
@@ -168,11 +177,34 @@ namespace PLFileBrowser
             string? line;
             while ((line = await proc.StandardOutput.ReadLineAsync()) is not null)
             {
-                if (!string.IsNullOrWhiteSpace(line))
-                    results.Add(line);
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                var hit = ParseEsCsvLine(line);
+                if (hit != null)
+                    results.Add(hit);
             }
             await proc.WaitForExitAsync();
             return results;
+        }
+
+        private static EsSearchHit? ParseEsCsvLine(string line)
+        {
+            var parts = line.Split(',', 4);
+            if (parts.Length < 4) return null;
+
+            long.TryParse(parts[0].Trim('"'), out long size);
+            string date = parts[1].Trim('"').Replace('T', ' ');
+            if (date.Length > 16) date = date[..16];
+            string attrs = parts[2].Trim('"');
+            string path = parts[3].Trim('"').Replace("\"\"", "\"");
+
+            bool isDir = attrs.Contains('D');
+            return new EsSearchHit
+            {
+                FullPath = path,
+                IsDirectory = isDir,
+                Size = size,
+                Modified = date
+            };
         }
 
         private static void DirectoryCopy(string sourceDirName, string destDirName, bool overwrite, IProgress<TransferProgress>? progress, Stopwatch sw, ref long copiedBytes, long totalBytes, CancellationToken ct)

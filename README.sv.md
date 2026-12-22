@@ -11,6 +11,7 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 * **Två paneler med tangentbordsstyrning:** Byt panel med `Tab`, navigera med piltangenterna, gå upp en nivå med `Backspace` och öppna med `Enter`.
 * **Blixtsnabb sökning med Everything (`es.exe`):** Tryck `Ctrl+F` eller `Alt+F7` för att söka i aktuell mapp eller över hela datorn.
 * **Multimarkering:** Markera flera filer och mappar med `Insert`, `Space`, `Ctrl+A` eller `Shift`/`Ctrl` + klick.
+* **Snabb kopiering av sökväg:** Högerklicka på valfri fil, mapp eller tom yta i en panel för att direkt kopiera den fullständiga sökvägen till urklipp.
 * **Filhantering med realtidsstatistik:** Byt namn (`F2`), kopiera (`F5`), flytta (`F6`), skapa mapp (`F7`) och ta bort (`F8`) med förloppsmätare i procent, MB/s och möjlighet att avbryta med `Esc`.
 * **Tvåspråkigt gränssnitt (Svenska / Engelska):** Växla språk i hela programmet direkt med `EN` / `SV`-knappen i toppmenyn.
 
@@ -39,13 +40,14 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
    ```
    Den färdiga programfilen hamnar i `bin\Release\net11.0-windows\PLFileBrowser.exe`.
 
-## Kortkommandon
+## Kortkommandon & Musstyrning
 
-| Tangent | Åtgärd |
+| Kontroll | Åtgärd |
 | :--- | :--- |
 | `Tab` | Byt aktiv panel |
 | `Enter` | Öppna mapp eller fil |
 | `Backspace` | Gå upp en mappnivå |
+| `Högerklick` | Kopiera fullständig sökväg (eller aktuell mapp) till urklipp |
 | `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
 | `Ctrl + A` | Markera/avmarkera alla i panelen |
 | `F2` | Byt namn på markerad fil eller mapp |

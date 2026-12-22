@@ -77,8 +77,8 @@ namespace PLFileBrowser
             split.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
             var startDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            _leftPanel = new PanelSide(startDir, SetActivePanel, OpenSelectedItem);
-            _rightPanel = new PanelSide("C:\\", SetActivePanel, OpenSelectedItem);
+            _leftPanel = new PanelSide(startDir, SetActivePanel, OpenSelectedItem, CopyPathToClipboard);
+            _rightPanel = new PanelSide("C:\\", SetActivePanel, OpenSelectedItem, CopyPathToClipboard);
 
             split.Controls.Add(_leftPanel.Container, 0, 0);
             split.Controls.Add(_rightPanel.Container, 1, 0);

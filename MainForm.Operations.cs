@@ -42,6 +42,24 @@ namespace PLFileBrowser
             }
         }
 
+        private void CopyPathToClipboard(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            try
+            {
+                Clipboard.SetText(path);
+                _statusLabel.Text = _isEnglish
+                    ? $" Copied path: {path}"
+                    : $" Kopierade sökväg: {path}";
+            }
+            catch (Exception ex)
+            {
+                _statusLabel.Text = _isEnglish
+                    ? $" Could not copy path: {ex.Message}"
+                    : $" Kunde inte kopiera sökväg: {ex.Message}";
+            }
+        }
+
         private void RenameSelected()
         {
             var entry = _activePanel.GetSelectedEntry();
@@ -407,7 +425,7 @@ namespace PLFileBrowser
             private readonly Label _pathHeader;
             public string CurrentPath { get; private set; } = "";
 
-            public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen)
+            public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath)
             {
                 Container = new Panel { Dock = DockStyle.Fill, BackColor = NcBlueBg, Padding = new Padding(2) };
 
@@ -452,6 +470,23 @@ namespace PLFileBrowser
                 List.GotFocus += (s, e) => onActivate(this);
                 List.Click += (s, e) => onActivate(this);
                 List.DoubleClick += (s, e) => onOpen(this);
+                List.MouseUp += (s, e) =>
+                {
+                    if (e.Button == MouseButtons.Right)
+                    {
+                        var hit = List.GetItemAt(e.X, e.Y);
+                        if (hit?.Tag is FileEntry entry)
+                        {
+                            hit.Selected = true;
+                            hit.Focused = true;
+                            onCopyPath(entry.FullPath);
+                        }
+                        else if (CurrentPath != "ES_SEARCH")
+                        {
+                            onCopyPath(CurrentPath);
+                        }
+                    }
+                };
                 List.KeyDown += (s, e) =>
                 {
                     if (e.KeyCode == Keys.Enter)
@@ -642,7 +677,7 @@ namespace PLFileBrowser
                 }
             }
 
-            public void ShowSearchResults(string query, List<string> paths)
+            public void ShowSearchResults(string query, List<EsSearchHit> hits)
             {
                 CurrentPath = "ES_SEARCH";
                 _pathHeader.Text = $"[ES Sökresultat: {query}] (Backspace för att gå tillbaka)";
@@ -651,32 +686,18 @@ namespace PLFileBrowser
                 List.Items.Clear();
                 List.BackColor = NcBlueBg;
 
-                foreach (var fullPath in paths)
+                foreach (var hit in hits)
                 {
-                    bool isDir = false;
-                    string sizeText = "";
-                    string dateText = "";
-
-                    try
+                    string sizeText = hit.IsDirectory ? "<MAPP>" : $"{hit.Size:N0}";
+                    var item = new ListViewItem(new[] { hit.FullPath, sizeText, hit.Modified })
                     {
-                        isDir = Directory.Exists(fullPath);
-                        if (isDir)
+                        Tag = new FileEntry
                         {
-                            sizeText = "<MAPP>";
-                        }
-                        else if (File.Exists(fullPath))
-                        {
-                            var fi = new FileInfo(fullPath);
-                            sizeText = $"{fi.Length:N0}";
-                            dateText = fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm");
-                        }
-                    }
-                    catch { }
-
-                    var item = new ListViewItem(new[] { fullPath, sizeText, dateText })
-                    {
-                        Tag = new FileEntry { Name = Path.GetFileName(fullPath), FullPath = fullPath, IsDirectory = isDir },
-                        ForeColor = isDir ? NcDirWhite : NcTextCyan,
+                            Name = Path.GetFileName(hit.FullPath),
+                            FullPath = hit.FullPath,
+                            IsDirectory = hit.IsDirectory
+                        },
+                        ForeColor = hit.IsDirectory ? NcDirWhite : NcTextCyan,
                         BackColor = NcBlueBg
                     };
                     List.Items.Add(item);
