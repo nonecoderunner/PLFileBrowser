@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -157,7 +159,7 @@ namespace PLFileBrowser
             if (string.IsNullOrWhiteSpace(query))
                 return results;
 
-            var flags = $"-n {maxResults} -csv -no-header -size -dm -attributes -date-format 1";
+            var flags = $"-n {maxResults} -tsv -no-header -size -dm -attributes -date-format 1";
             string searchExpr;
 
             if (string.IsNullOrWhiteSpace(scopePath))
@@ -171,6 +173,9 @@ namespace PLFileBrowser
                 searchExpr = $"\"{cleanPath}\\\\\" \"{cleanQuery}\"";
             }
 
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            var oemEncoding = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
+
             var psi = new ProcessStartInfo
             {
                 FileName = "es.exe",
@@ -179,7 +184,8 @@ namespace PLFileBrowser
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8
+                StandardOutputEncoding = oemEncoding,
+                StandardErrorEncoding = oemEncoding
             };
 
             using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Kunde inte starta es.exe.");
@@ -189,7 +195,7 @@ namespace PLFileBrowser
             while ((line = await proc.StandardOutput.ReadLineAsync()) is not null)
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
-                var hit = ParseEsCsvLine(line);
+                var hit = ParseEsTsvLine(line);
                 if (hit != null)
                     results.Add(hit);
             }
@@ -202,16 +208,16 @@ namespace PLFileBrowser
             return results;
         }
 
-        private static EsSearchHit? ParseEsCsvLine(string line)
+        private static EsSearchHit? ParseEsTsvLine(string line)
         {
-            var parts = line.Split(',', 4);
+            var parts = line.Split('\t', 4);
             if (parts.Length < 4) return null;
 
-            long.TryParse(parts[0].Trim('"'), out long size);
-            string date = parts[1].Trim('"').Replace('T', ' ');
+            long.TryParse(parts[0].Trim(), out long size);
+            string date = parts[1].Trim().Replace('T', ' ');
             if (date.Length > 16) date = date[..16];
-            string attrs = parts[2].Trim('"');
-            string path = parts[3].Trim('"').Replace("\"\"", "\"");
+            string attrs = parts[2].Trim();
+            string path = parts[3].Trim().Trim('"');
 
             bool isDir = attrs.Contains('D');
             return new EsSearchHit
