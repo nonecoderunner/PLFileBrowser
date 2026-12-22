@@ -165,7 +165,7 @@ namespace PLFileBrowser
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (_searchBox.Focused)
+            if (_searchBox.Focused || _leftPanel.IsPathEditing || _rightPanel.IsPathEditing)
                 return base.ProcessCmdKey(ref msg, keyData);
 
             switch (keyData)

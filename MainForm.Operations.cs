@@ -150,7 +150,6 @@ namespace PLFileBrowser
 
             InactivePanel.RefreshList();
         }
-
         private async void MoveSelected()
         {
             var targets = _activePanel.GetTargetPaths();
@@ -191,6 +190,7 @@ namespace PLFileBrowser
                 return $"{bytesPerSec / 1024:F0} KB/s";
             return $"{bytesPerSec:F0} B/s";
         }
+
         private async Task RunFileOperationAsync(string title, string doneStatus, Action<IProgress<TransferProgress>, CancellationToken> work)
         {
             using var cts = new CancellationTokenSource();
@@ -308,7 +308,6 @@ namespace PLFileBrowser
                 progressDlg.Close();
             }
         }
-
         private void DeleteSelected()
         {
             var targets = _activePanel.GetTargetPaths();
@@ -422,8 +421,9 @@ namespace PLFileBrowser
             public Panel Container { get; }
             public ListView List { get; }
             private readonly ComboBox _driveCombo;
-            private readonly Label _pathHeader;
+            private readonly TextBox _pathHeader;
             public string CurrentPath { get; private set; } = "";
+            public bool IsPathEditing => _pathHeader.Focused;
 
             public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath)
             {
@@ -440,16 +440,50 @@ namespace PLFileBrowser
                         LoadDirectory(drv);
                 };
 
-                _pathHeader = new Label
+                var pathHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 5, 6, 0), BackColor = NcInactiveHeader };
+                _pathHeader = new TextBox
                 {
                     Dock = DockStyle.Fill,
-                    ForeColor = Color.Black,
-                    Font = new Font("Consolas", 10f, FontStyle.Bold),
-                    TextAlign = ContentAlignment.MiddleLeft,
-                    Padding = new Padding(6, 0, 0, 0)
+                    BorderStyle = BorderStyle.None,
+                    BackColor = NcInactiveHeader,
+                    ForeColor = Color.White,
+                    Font = new Font("Consolas", 10f, FontStyle.Bold)
                 };
 
-                headerBar.Controls.Add(_pathHeader);
+                _pathHeader.GotFocus += (s, e) =>
+                {
+                    onActivate(this);
+                    if (CurrentPath != "ES_SEARCH")
+                        _pathHeader.SelectAll();
+                };
+
+                _pathHeader.KeyDown += (s, e) =>
+                {
+                    if (e.KeyCode == Keys.Enter)
+                    {
+                        e.SuppressKeyPress = true;
+                        string target = _pathHeader.Text.Trim().Trim('"');
+                        if (Directory.Exists(target))
+                        {
+                            LoadDirectory(target);
+                            List.Focus();
+                        }
+                        else
+                        {
+                            _pathHeader.Text = CurrentPath;
+                            List.Focus();
+                        }
+                    }
+                    else if (e.KeyCode == Keys.Escape)
+                    {
+                        e.SuppressKeyPress = true;
+                        _pathHeader.Text = CurrentPath;
+                        List.Focus();
+                    }
+                };
+
+                pathHost.Controls.Add(_pathHeader);
+                headerBar.Controls.Add(pathHost);
                 headerBar.Controls.Add(_driveCombo);
 
                 List = new ListView
@@ -489,7 +523,6 @@ namespace PLFileBrowser
                         }
                     }
                 };
-
                 List.KeyDown += (s, e) =>
                 {
                     if (e.KeyCode == Keys.Enter)
@@ -514,7 +547,6 @@ namespace PLFileBrowser
 
                 LoadDirectory(Directory.Exists(initialPath) ? initialPath : "C:\\");
             }
-
             public void SetLanguage(bool isEnglish)
             {
                 List.Columns[0].Text = isEnglish ? "Name" : "Namn";
@@ -544,6 +576,7 @@ namespace PLFileBrowser
                     List.EnsureVisible(idx + 1);
                 }
             }
+
             private void ToggleAllTags()
             {
                 bool anyUntagged = List.Items.Cast<ListViewItem>()
@@ -581,8 +614,16 @@ namespace PLFileBrowser
 
             public void SetActiveState(bool active)
             {
-                _pathHeader.BackColor = active ? NcActiveHeader : NcInactiveHeader;
-                _pathHeader.ForeColor = active ? Color.Black : Color.White;
+                var bg = active ? NcActiveHeader : NcInactiveHeader;
+                var fg = active ? Color.Black : Color.White;
+                _pathHeader.BackColor = bg;
+                _pathHeader.ForeColor = fg;
+                if (_pathHeader.Parent != null)
+                {
+                    _pathHeader.Parent.BackColor = bg;
+                    if (_pathHeader.Parent.Parent != null)
+                        _pathHeader.Parent.Parent.BackColor = bg;
+                }
             }
 
             public void RefreshList()
