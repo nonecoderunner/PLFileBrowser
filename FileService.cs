@@ -100,7 +100,6 @@ namespace PLFileBrowser
                 }
             }
         }
-
         public static void DeleteMany(IEnumerable<string> paths)
         {
             foreach (var path in paths)
@@ -120,6 +119,28 @@ namespace PLFileBrowser
         public static void CreateFolder(string parent, string name)
         {
             Directory.CreateDirectory(Path.Combine(parent, name));
+        }
+
+        public static void Rename(string sourcePath, string newName)
+        {
+            if (string.IsNullOrWhiteSpace(newName))
+                throw new ArgumentException("Nytt namn får inte vara tomt.");
+
+            string? parentDir = Path.GetDirectoryName(sourcePath);
+            if (string.IsNullOrEmpty(parentDir))
+                throw new InvalidOperationException("Ogiltig sökväg.");
+
+            string destPath = Path.Combine(parentDir, newName.Trim());
+            if (sourcePath.Equals(destPath, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (File.Exists(destPath) || Directory.Exists(destPath))
+                throw new IOException("En fil eller mapp med det namnet finns redan.");
+
+            if (File.Exists(sourcePath))
+                File.Move(sourcePath, destPath);
+            else if (Directory.Exists(sourcePath))
+                Directory.Move(sourcePath, destPath);
         }
 
         public static async Task<List<string>> SearchWithEsAsync(string query, string? scopePath = null, int maxResults = 500)
@@ -144,9 +165,9 @@ namespace PLFileBrowser
             };
 
             using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Kunde inte starta es.exe.");
-            while (!proc.StandardOutput.EndOfStream)
+            string? line;
+            while ((line = await proc.StandardOutput.ReadLineAsync()) is not null)
             {
-                var line = await proc.StandardOutput.ReadLineAsync();
                 if (!string.IsNullOrWhiteSpace(line))
                     results.Add(line);
             }
@@ -206,7 +227,6 @@ namespace PLFileBrowser
             }
             catch (OperationCanceledException)
             {
-                // Städa bort den halvkopierade filen så inget skräp blir kvar
                 try { if (File.Exists(destFile)) File.Delete(destFile); } catch { }
                 throw;
             }

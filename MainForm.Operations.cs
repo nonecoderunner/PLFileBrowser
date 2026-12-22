@@ -29,11 +29,75 @@ namespace PLFileBrowser
                 try
                 {
                     FileService.OpenWithDefaultApp(item.FullPath);
-                    _statusLabel.Text = $" Öppnade: {item.Name}";
+                    _statusLabel.Text = _isEnglish ? $" Opened: {item.Name}" : $" Öppnade: {item.Name}";
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Kunde inte öppna filen:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        _isEnglish ? $"Could not open file:\n{ex.Message}" : $"Kunde inte öppna filen:\n{ex.Message}",
+                        _isEnglish ? "Error" : "Fel",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void RenameSelected()
+        {
+            var entry = _activePanel.GetSelectedEntry();
+            if (entry == null || entry.IsParent) return;
+
+            using var dlg = new Form
+            {
+                Text = _isEnglish ? "F2 - Rename" : "F2 - Byt namn",
+                Size = new Size(400, 140),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false
+            };
+
+            var txt = new TextBox { Left = 15, Top = 18, Width = 350, Text = entry.Name };
+            if (!entry.IsDirectory)
+            {
+                int dotIdx = entry.Name.LastIndexOf('.');
+                if (dotIdx > 0)
+                {
+                    txt.SelectionStart = 0;
+                    txt.SelectionLength = dotIdx;
+                }
+            }
+
+            var ok = new Button
+            {
+                Text = _isEnglish ? "Rename" : "Byt namn",
+                Left = 275,
+                Top = 55,
+                Width = 90,
+                DialogResult = DialogResult.OK
+            };
+
+            dlg.Controls.Add(txt);
+            dlg.Controls.Add(ok);
+            dlg.AcceptButton = ok;
+
+            if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(txt.Text))
+            {
+                try
+                {
+                    FileService.Rename(entry.FullPath, txt.Text.Trim());
+                    _activePanel.RefreshList();
+                    _statusLabel.Text = _isEnglish
+                        ? $" Renamed to: {txt.Text.Trim()}"
+                        : $" Bytte namn till: {txt.Text.Trim()}";
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        _isEnglish ? $"Rename failed:\n{ex.Message}" : $"Kunde inte byta namn:\n{ex.Message}",
+                        _isEnglish ? "Error" : "Fel",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
             }
         }
@@ -46,21 +110,26 @@ namespace PLFileBrowser
             var destDir = InactivePanel.CurrentPath;
             if (string.IsNullOrEmpty(destDir) || destDir == "ES_SEARCH")
             {
-                MessageBox.Show("Målpanelen måste visa en vanlig mapp (inte sökresultat).", "Kopiera", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    _isEnglish ? "Target panel must show a regular folder (not search results)." : "Målpanelen måste visa en vanlig mapp (inte sökresultat).",
+                    _isEnglish ? "Copy" : "Kopiera",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
             string prompt = targets.Count == 1
-                ? $"Kopiera:\n{targets[0]}\n\nTill:\n{destDir}"
-                : $"Kopiera {targets.Count} markerade objekt till:\n{destDir}?";
+                ? (_isEnglish ? $"Copy:\n{targets[0]}\n\nTo:\n{destDir}" : $"Kopiera:\n{targets[0]}\n\nTill:\n{destDir}")
+                : (_isEnglish ? $"Copy {targets.Count} selected items to:\n{destDir}?" : $"Kopiera {targets.Count} markerade objekt till:\n{destDir}?");
 
-            if (MessageBox.Show(prompt, "F5 - Kopiera", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (MessageBox.Show(prompt, _isEnglish ? "F5 - Copy" : "F5 - Kopiera", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
-            await RunFileOperationAsync("Kopierar...", $" Kopierade {targets.Count} objekt -> {destDir}", (progress, ct) =>
-            {
-                FileService.CopyMany(targets, destDir, true, progress, ct);
-            });
+            await RunFileOperationAsync(
+                _isEnglish ? "Copying..." : "Kopierar...",
+                _isEnglish ? $" Copied {targets.Count} items -> {destDir}" : $" Kopierade {targets.Count} objekt -> {destDir}",
+                (progress, ct) => FileService.CopyMany(targets, destDir, true, progress, ct));
+
             InactivePanel.RefreshList();
         }
 
@@ -72,21 +141,26 @@ namespace PLFileBrowser
             var destDir = InactivePanel.CurrentPath;
             if (string.IsNullOrEmpty(destDir) || destDir == "ES_SEARCH")
             {
-                MessageBox.Show("Målpanelen måste visa en vanlig mapp (inte sökresultat).", "Flytta", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    _isEnglish ? "Target panel must show a regular folder (not search results)." : "Målpanelen måste visa en vanlig mapp (inte sökresultat).",
+                    _isEnglish ? "Move" : "Flytta",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
                 return;
             }
 
             string prompt = targets.Count == 1
-                ? $"Flytta:\n{targets[0]}\n\nTill:\n{destDir}"
-                : $"Flytta {targets.Count} markerade objekt till:\n{destDir}?";
+                ? (_isEnglish ? $"Move:\n{targets[0]}\n\nTo:\n{destDir}" : $"Flytta:\n{targets[0]}\n\nTill:\n{destDir}")
+                : (_isEnglish ? $"Move {targets.Count} selected items to:\n{destDir}?" : $"Flytta {targets.Count} markerade objekt till:\n{destDir}?");
 
-            if (MessageBox.Show(prompt, "F6 - Flytta", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (MessageBox.Show(prompt, _isEnglish ? "F6 - Move" : "F6 - Flytta", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
-            await RunFileOperationAsync("Flyttar...", $" Flyttade {targets.Count} objekt -> {destDir}", (progress, ct) =>
-            {
-                FileService.MoveMany(targets, destDir, true, progress, ct);
-            });
+            await RunFileOperationAsync(
+                _isEnglish ? "Moving..." : "Flyttar...",
+                _isEnglish ? $" Moved {targets.Count} items -> {destDir}" : $" Flyttade {targets.Count} objekt -> {destDir}",
+                (progress, ct) => FileService.MoveMany(targets, destDir, true, progress, ct));
+
             _activePanel.RefreshList();
             InactivePanel.RefreshList();
         }
@@ -116,7 +190,7 @@ namespace PLFileBrowser
 
             var lblFile = new Label
             {
-                Text = "Beräknar storlek...",
+                Text = _isEnglish ? "Calculating size..." : "Beräknar storlek...",
                 Dock = DockStyle.Top,
                 Height = 32,
                 Padding = new Padding(12, 10, 12, 0),
@@ -144,7 +218,7 @@ namespace PLFileBrowser
             var cancelPanel = new Panel { Dock = DockStyle.Bottom, Height = 42, Padding = new Padding(0, 6, 12, 6) };
             var btnCancel = new Button
             {
-                Text = "Avbryt (Esc)",
+                Text = _isEnglish ? "Cancel (Esc)" : "Avbryt (Esc)",
                 Width = 110,
                 Dock = DockStyle.Right,
                 FlatStyle = FlatStyle.Flat,
@@ -157,8 +231,8 @@ namespace PLFileBrowser
                 if (!cts.IsCancellationRequested)
                 {
                     btnCancel.Enabled = false;
-                    btnCancel.Text = "Avbryter...";
-                    lblFile.Text = "Avbryter och städar upp...";
+                    btnCancel.Text = _isEnglish ? "Canceling..." : "Avbryter...";
+                    lblFile.Text = _isEnglish ? "Canceling and cleaning up..." : "Avbryter och städar upp...";
                     cts.Cancel();
                 }
             }
@@ -187,7 +261,7 @@ namespace PLFileBrowser
                 double totalMb = info.TotalBytes / (1024.0 * 1024.0);
 
                 bar.Value = info.Percent;
-                lblFile.Text = $"Fil: {info.CurrentFile}";
+                lblFile.Text = _isEnglish ? $"File: {info.CurrentFile}" : $"Fil: {info.CurrentFile}";
                 lblStats.Text = $"{info.Percent}%  ({copiedMb:F1} / {totalMb:F1} MB)  |  {speedText}";
                 _statusLabel.Text = $" {title} {info.CurrentFile} ({speedText})";
             });
@@ -200,12 +274,16 @@ namespace PLFileBrowser
             }
             catch (OperationCanceledException)
             {
-                _statusLabel.Text = " Åtgärden avbröts av användaren.";
+                _statusLabel.Text = _isEnglish ? " Operation canceled by user." : " Åtgärden avbröts av användaren.";
             }
             catch (Exception ex)
             {
-                _statusLabel.Text = " Åtgärden misslyckades.";
-                MessageBox.Show($"Fel vid filhantering:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _statusLabel.Text = _isEnglish ? " Operation failed." : " Åtgärden misslyckades.";
+                MessageBox.Show(
+                    _isEnglish ? $"File operation error:\n{ex.Message}" : $"Fel vid filhantering:\n{ex.Message}",
+                    _isEnglish ? "Error" : "Fel",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
             finally
             {
@@ -219,21 +297,25 @@ namespace PLFileBrowser
             if (targets.Count == 0) return;
 
             string prompt = targets.Count == 1
-                ? $"Vill du verkligen ta bort:\n{targets[0]}?"
-                : $"Vill du verkligen ta bort {targets.Count} markerade objekt?";
+                ? (_isEnglish ? $"Are you sure you want to delete:\n{targets[0]}?" : $"Vill du verkligen ta bort:\n{targets[0]}?")
+                : (_isEnglish ? $"Are you sure you want to delete {targets.Count} selected items?" : $"Vill du verkligen ta bort {targets.Count} markerade objekt?");
 
-            if (MessageBox.Show(prompt, "F8 - Ta bort", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+            if (MessageBox.Show(prompt, _isEnglish ? "F8 - Delete" : "F8 - Ta bort", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 return;
 
             try
             {
                 FileService.DeleteMany(targets);
                 _activePanel.RefreshList();
-                _statusLabel.Text = $" Tog bort {targets.Count} objekt.";
+                _statusLabel.Text = _isEnglish ? $" Deleted {targets.Count} items." : $" Tog bort {targets.Count} objekt.";
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Borttagning misslyckades:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(
+                    _isEnglish ? $"Delete failed:\n{ex.Message}" : $"Borttagning misslyckades:\n{ex.Message}",
+                    _isEnglish ? "Error" : "Fel",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
         }
 
@@ -243,7 +325,7 @@ namespace PLFileBrowser
 
             using var dlg = new Form
             {
-                Text = "F7 - Skapa ny mapp",
+                Text = _isEnglish ? "F7 - Create new folder" : "F7 - Skapa ny mapp",
                 Size = new Size(400, 140),
                 StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
@@ -251,7 +333,7 @@ namespace PLFileBrowser
                 MinimizeBox = false
             };
             var txt = new TextBox { Left = 15, Top = 18, Width = 350 };
-            var ok = new Button { Text = "Skapa", Left = 285, Top = 55, Width = 80, DialogResult = DialogResult.OK };
+            var ok = new Button { Text = _isEnglish ? "Create" : "Skapa", Left = 285, Top = 55, Width = 80, DialogResult = DialogResult.OK };
             dlg.Controls.Add(txt);
             dlg.Controls.Add(ok);
             dlg.AcceptButton = ok;
@@ -262,11 +344,15 @@ namespace PLFileBrowser
                 {
                     FileService.CreateFolder(_activePanel.CurrentPath, txt.Text.Trim());
                     _activePanel.RefreshList();
-                    _statusLabel.Text = $" Skapade mapp: {txt.Text.Trim()}";
+                    _statusLabel.Text = _isEnglish ? $" Created folder: {txt.Text.Trim()}" : $" Skapade mapp: {txt.Text.Trim()}";
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Kunde inte skapa mapp:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        _isEnglish ? $"Could not create folder:\n{ex.Message}" : $"Kunde inte skapa mapp:\n{ex.Message}",
+                        _isEnglish ? "Error" : "Fel",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
                 }
             }
         }
@@ -277,7 +363,7 @@ namespace PLFileBrowser
             if (string.IsNullOrEmpty(query)) return;
 
             _searchBtn.Enabled = false;
-            _statusLabel.Text = $" Söker med es.exe efter '{query}'...";
+            _statusLabel.Text = _isEnglish ? $" Searching with es.exe for '{query}'..." : $" Söker med es.exe efter '{query}'...";
 
             try
             {
@@ -287,13 +373,17 @@ namespace PLFileBrowser
 
                 var hits = await FileService.SearchWithEsAsync(query, scope);
                 _activePanel.ShowSearchResults(query, hits);
-                _statusLabel.Text = $" ES-sökning klar: {hits.Count} träffar för '{query}'.";
+                _statusLabel.Text = _isEnglish ? $" ES search done: {hits.Count} hits for '{query}'." : $" ES-sökning klar: {hits.Count} träffar för '{query}'.";
                 _activePanel.List.Focus();
             }
             catch (Exception ex)
             {
-                _statusLabel.Text = " ES-sökning misslyckades.";
-                MessageBox.Show($"Fel vid körning av es.exe:\n{ex.Message}", "Everything CLI (es.exe)", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _statusLabel.Text = _isEnglish ? " ES search failed." : " ES-sökning misslyckades.";
+                MessageBox.Show(
+                    _isEnglish ? $"Error running es.exe:\n{ex.Message}" : $"Fel vid körning av es.exe:\n{ex.Message}",
+                    "Everything CLI (es.exe)",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
             }
             finally
             {
@@ -387,6 +477,13 @@ namespace PLFileBrowser
                 LoadDirectory(Directory.Exists(initialPath) ? initialPath : "C:\\");
             }
 
+            public void SetLanguage(bool isEnglish)
+            {
+                List.Columns[0].Text = isEnglish ? "Name" : "Namn";
+                List.Columns[1].Text = isEnglish ? "Size" : "Storlek";
+                List.Columns[2].Text = isEnglish ? "Modified" : "Ändrad";
+            }
+
             private void ToggleCurrentTagAndAdvance()
             {
                 if (List.FocusedItem == null) return;
@@ -409,7 +506,6 @@ namespace PLFileBrowser
                     List.EnsureVisible(idx + 1);
                 }
             }
-
             private void ToggleAllTags()
             {
                 bool anyUntagged = List.Items.Cast<ListViewItem>()
@@ -426,6 +522,7 @@ namespace PLFileBrowser
                     }
                 }
             }
+
             public List<string> GetTargetPaths()
             {
                 var tagged = List.Items.Cast<ListViewItem>()
@@ -544,6 +641,7 @@ namespace PLFileBrowser
                     MessageBox.Show($"Åtkomst nekad eller fel vid läsning av mapp:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
+
             public void ShowSearchResults(string query, List<string> paths)
             {
                 CurrentPath = "ES_SEARCH";

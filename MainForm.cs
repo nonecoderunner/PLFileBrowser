@@ -9,12 +9,16 @@ namespace PLFileBrowser
     {
         private readonly PanelSide _leftPanel;
         private readonly PanelSide _rightPanel;
-        private PanelSide _activePanel;
+        private PanelSide _activePanel = null!;
 
+        private bool _isEnglish = false;
+        private readonly Label _lblSearch;
         private readonly TextBox _searchBox;
         private readonly CheckBox _searchGlobalCheck;
         private readonly Button _searchBtn;
+        private readonly Button _langBtn;
         private readonly Label _statusLabel;
+        private readonly Button[] _fnButtons = new Button[7];
 
         internal static readonly Color NcBlueBg = Color.FromArgb(0, 0, 128);
         internal static readonly Color NcActiveHeader = Color.FromArgb(0, 170, 170);
@@ -31,11 +35,13 @@ namespace PLFileBrowser
             Font = new Font("Consolas", 10f, FontStyle.Regular);
 
             var topBar = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Color.FromArgb(25, 25, 35), Padding = new Padding(6, 5, 6, 5) };
-            var lblSearch = new Label { Text = "ES Sök (Ctrl+F):", ForeColor = Color.White, AutoSize = true, Dock = DockStyle.Left, Padding = new Padding(0, 4, 6, 0) };
+            _lblSearch = new Label { Text = "ES Sök (Ctrl+F):", ForeColor = Color.White, AutoSize = true, Dock = DockStyle.Left, Padding = new Padding(0, 4, 6, 0) };
             _searchBox = new TextBox { Dock = DockStyle.Fill, BackColor = Color.FromArgb(40, 40, 55), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
             _searchGlobalCheck = new CheckBox { Text = "Hela datorn", ForeColor = Color.LightGray, AutoSize = true, Dock = DockStyle.Right, Padding = new Padding(8, 3, 8, 0) };
             _searchBtn = new Button { Text = "Sök", Width = 75, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(0, 110, 160), ForeColor = Color.White };
+            _langBtn = new Button { Text = "EN", Width = 45, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 60, 80), ForeColor = Color.Yellow };
 
+            _langBtn.Click += (s, e) => ToggleLanguage();
             _searchBtn.Click += async (s, e) => await RunEsSearchAsync();
             _searchBox.KeyDown += async (s, e) =>
             {
@@ -47,14 +53,15 @@ namespace PLFileBrowser
                 else if (e.KeyCode == Keys.Escape)
                 {
                     e.SuppressKeyPress = true;
-                    _activePanel.List.Focus();
+                    _activePanel?.List.Focus();
                 }
             };
 
             topBar.Controls.Add(_searchBox);
             topBar.Controls.Add(_searchGlobalCheck);
             topBar.Controls.Add(_searchBtn);
-            topBar.Controls.Add(lblSearch);
+            topBar.Controls.Add(_langBtn);
+            topBar.Controls.Add(_lblSearch);
 
             var split = new TableLayoutPanel
             {
@@ -87,15 +94,16 @@ namespace PLFileBrowser
                 TextAlign = ContentAlignment.MiddleLeft
             };
 
-            var fnBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 1, Margin = new Padding(0) };
-            for (int i = 0; i < 6; i++) fnBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16.66f));
+            var fnBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 7, RowCount = 1, Margin = new Padding(0) };
+            for (int i = 0; i < 7; i++) fnBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14.28f));
 
-            AddFnButton(fnBar, 0, "Enter Öppna", () => OpenSelectedItem(_activePanel));
-            AddFnButton(fnBar, 1, "F5 Kopiera", CopySelected);
-            AddFnButton(fnBar, 2, "F6 Flytta", MoveSelected);
-            AddFnButton(fnBar, 3, "F7 Ny mapp", CreateFolderInActive);
-            AddFnButton(fnBar, 4, "F8 Ta bort", DeleteSelected);
-            AddFnButton(fnBar, 5, "Ctrl+F ES-Sök", () => { _searchBox.Focus(); _searchBox.SelectAll(); });
+            _fnButtons[0] = AddFnButton(fnBar, 0, "Enter Öppna", () => { if (_activePanel != null) OpenSelectedItem(_activePanel); });
+            _fnButtons[1] = AddFnButton(fnBar, 1, "F2 Byt namn", RenameSelected);
+            _fnButtons[2] = AddFnButton(fnBar, 2, "F5 Kopiera", CopySelected);
+            _fnButtons[3] = AddFnButton(fnBar, 3, "F6 Flytta", MoveSelected);
+            _fnButtons[4] = AddFnButton(fnBar, 4, "F7 Ny mapp", CreateFolderInActive);
+            _fnButtons[5] = AddFnButton(fnBar, 5, "F8 Ta bort", DeleteSelected);
+            _fnButtons[6] = AddFnButton(fnBar, 6, "Ctrl+F ES-Sök", () => { _searchBox.Focus(); _searchBox.SelectAll(); });
 
             bottomBar.Controls.Add(fnBar);
             bottomBar.Controls.Add(_statusLabel);
@@ -107,8 +115,7 @@ namespace PLFileBrowser
             _activePanel = _leftPanel;
             SetActivePanel(_leftPanel);
         }
-
-        private void AddFnButton(TableLayoutPanel bar, int col, string text, Action onClick)
+        private Button AddFnButton(TableLayoutPanel bar, int col, string text, Action onClick)
         {
             var btn = new Button
             {
@@ -122,6 +129,29 @@ namespace PLFileBrowser
             };
             btn.Click += (s, e) => onClick();
             bar.Controls.Add(btn, col, 0);
+            return btn;
+        }
+
+        private void ToggleLanguage()
+        {
+            _isEnglish = !_isEnglish;
+            _langBtn.Text = _isEnglish ? "SV" : "EN";
+
+            _lblSearch.Text = _isEnglish ? "ES Search (Ctrl+F):" : "ES Sök (Ctrl+F):";
+            _searchGlobalCheck.Text = _isEnglish ? "Entire PC" : "Hela datorn";
+            _searchBtn.Text = _isEnglish ? "Search" : "Sök";
+            _statusLabel.Text = _isEnglish ? " Ready." : " Redo.";
+
+            _fnButtons[0].Text = _isEnglish ? "Enter Open" : "Enter Öppna";
+            _fnButtons[1].Text = _isEnglish ? "F2 Rename" : "F2 Byt namn";
+            _fnButtons[2].Text = _isEnglish ? "F5 Copy" : "F5 Kopiera";
+            _fnButtons[3].Text = _isEnglish ? "F6 Move" : "F6 Flytta";
+            _fnButtons[4].Text = _isEnglish ? "F7 New folder" : "F7 Ny mapp";
+            _fnButtons[5].Text = _isEnglish ? "F8 Delete" : "F8 Ta bort";
+            _fnButtons[6].Text = _isEnglish ? "Ctrl+F ES-Search" : "Ctrl+F ES-Sök";
+
+            _leftPanel.SetLanguage(_isEnglish);
+            _rightPanel.SetLanguage(_isEnglish);
         }
 
         private void SetActivePanel(PanelSide panel)
@@ -144,6 +174,9 @@ namespace PLFileBrowser
                     var target = InactivePanel;
                     SetActivePanel(target);
                     target.List.Focus();
+                    return true;
+                case Keys.F2:
+                    RenameSelected();
                     return true;
                 case Keys.F5:
                     CopySelected();
