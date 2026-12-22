@@ -421,7 +421,7 @@ namespace PLFileBrowser
             public Panel Container { get; }
             public ListView List { get; }
             private readonly ComboBox _driveCombo;
-            private readonly TextBox _pathHeader;
+            private readonly TextBox _pathHeader = null!;
             public string CurrentPath { get; private set; } = "";
             public bool IsPathEditing => _pathHeader.Focused;
 
@@ -466,19 +466,19 @@ namespace PLFileBrowser
                         if (Directory.Exists(target))
                         {
                             LoadDirectory(target);
-                            List.Focus();
+                            List?.Focus();
                         }
                         else
                         {
                             _pathHeader.Text = CurrentPath;
-                            List.Focus();
+                            List?.Focus();
                         }
                     }
                     else if (e.KeyCode == Keys.Escape)
                     {
                         e.SuppressKeyPress = true;
                         _pathHeader.Text = CurrentPath;
-                        List.Focus();
+                        List?.Focus();
                     }
                 };
 
@@ -612,19 +612,21 @@ namespace PLFileBrowser
                     .ToList();
             }
 
-            public void SetActiveState(bool active)
+				public void SetActiveState(bool active)
             {
                 var bg = active ? NcActiveHeader : NcInactiveHeader;
                 var fg = active ? Color.Black : Color.White;
                 _pathHeader.BackColor = bg;
                 _pathHeader.ForeColor = fg;
-                if (_pathHeader.Parent != null)
+
+                if (_pathHeader.Parent is Control host)
                 {
-                    _pathHeader.Parent.BackColor = bg;
-                    if (_pathHeader.Parent.Parent != null)
-                        _pathHeader.Parent.Parent.BackColor = bg;
+                    host.BackColor = bg;
+                    if (host.Parent is Control bar)
+                        bar.BackColor = bg;
                 }
             }
+
 
             public void RefreshList()
             {
