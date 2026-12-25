@@ -5,6 +5,7 @@
 A fast, dual-pane file manager for Windows in classic Norton Commander style, built in C# (.NET 11 WinForms) with direct integration for **Everything (`es.exe`)** and built-in side-by-side media preview.
 
 ![Screenshot of PLFileBrowser](example1.png)
+![Screenshot of PLFileBrowser](example2.png)
 
 ## Features
 
