@@ -56,6 +56,7 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 | `Right-click` | Copy full path of item (or current folder) to clipboard |
 | `Insert` / `Space` | Tag/untag item and advance to next |
 | `Ctrl + A` | Tag/untag all items in active pane |
+| `Ctrl + J` | Jump to file location outside search, to any drive |
 | `F` *(with Preview on)* | Toggle borderless fullscreen for active preview |
 | `Left` / `Right` *(video)* | Seek video -5s / +5s (`Ctrl + Left/Right` for -30s / +30s) |
 | `Up` / `Down` *(fullscreen)* | Next / previous image or media file |

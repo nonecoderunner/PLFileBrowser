@@ -56,6 +56,7 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 | `Högerklick` | Kopiera fullständig sökväg (eller aktuell mapp) till urklipp |
 | `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
 | `Ctrl + A` | Markera/avmarkera alla i panelen |
+| `Ctrl + J` | Hoppa till markerad fil utanför sök, oavsett disk |
 | `F` *(med Preview på)* | Öppna aktiv förhandsvisning i helskärm |
 | `Vänster` / `Höger` *(video)* | Spola video -5 sek / +5 sek (`Ctrl + Vänster/Höger` för -30 sek / +30 sek) |
 | `Upp` / `Ner` *(helskärm)* | Nästa / föregående bild eller mediafil |
