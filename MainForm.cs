@@ -223,6 +223,9 @@ namespace PLFileBrowser
                 case Keys.Control | Keys.T:
                     OpenCmdInActiveFolder();
                     return true;
+                case Keys.Control | Keys.J:
+                    JumpToSelectedPath();
+                    return true;
                 case Keys.F:
                     if (_previewCheck.Checked)
                     {
