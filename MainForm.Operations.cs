@@ -48,15 +48,11 @@ namespace PLFileBrowser
             try
             {
                 Clipboard.SetText(path);
-                _statusLabel.Text = _isEnglish
-                    ? $" Copied path: {path}"
-                    : $" Kopierade sökväg: {path}";
+                _statusLabel.Text = _isEnglish ? $" Copied path: {path}" : $" Kopierade sökväg: {path}";
             }
             catch (Exception ex)
             {
-                _statusLabel.Text = _isEnglish
-                    ? $" Could not copy path: {ex.Message}"
-                    : $" Kunde inte kopiera sökväg: {ex.Message}";
+                _statusLabel.Text = _isEnglish ? $" Could not copy path: {ex.Message}" : $" Kunde inte kopiera sökväg: {ex.Message}";
             }
         }
 
@@ -86,15 +82,7 @@ namespace PLFileBrowser
                 }
             }
 
-            var ok = new Button
-            {
-                Text = _isEnglish ? "Rename" : "Byt namn",
-                Left = 275,
-                Top = 55,
-                Width = 90,
-                DialogResult = DialogResult.OK
-            };
-
+            var ok = new Button { Text = _isEnglish ? "Rename" : "Byt namn", Left = 275, Top = 55, Width = 90, DialogResult = DialogResult.OK };
             dlg.Controls.Add(txt);
             dlg.Controls.Add(ok);
             dlg.AcceptButton = ok;
@@ -103,11 +91,10 @@ namespace PLFileBrowser
             {
                 try
                 {
+                    ClearPreviewContent();
                     FileService.Rename(entry.FullPath, txt.Text.Trim());
                     _activePanel.RefreshList();
-                    _statusLabel.Text = _isEnglish
-                        ? $" Renamed to: {txt.Text.Trim()}"
-                        : $" Bytte namn till: {txt.Text.Trim()}";
+                    _statusLabel.Text = _isEnglish ? $" Renamed to: {txt.Text.Trim()}" : $" Bytte namn till: {txt.Text.Trim()}";
                 }
                 catch (Exception ex)
                 {
@@ -173,6 +160,7 @@ namespace PLFileBrowser
             if (MessageBox.Show(prompt, _isEnglish ? "F6 - Move" : "F6 - Flytta", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
 
+            ClearPreviewContent();
             await RunFileOperationAsync(
                 _isEnglish ? "Moving..." : "Flyttar...",
                 _isEnglish ? $" Moved {targets.Count} items -> {destDir}" : $" Flyttade {targets.Count} objekt -> {destDir}",
@@ -184,10 +172,8 @@ namespace PLFileBrowser
 
         private static string FormatSpeed(double bytesPerSec)
         {
-            if (bytesPerSec >= 1024 * 1024)
-                return $"{bytesPerSec / (1024 * 1024):F1} MB/s";
-            if (bytesPerSec >= 1024)
-                return $"{bytesPerSec / 1024:F0} KB/s";
+            if (bytesPerSec >= 1024 * 1024) return $"{bytesPerSec / (1024 * 1024):F1} MB/s";
+            if (bytesPerSec >= 1024) return $"{bytesPerSec / 1024:F0} KB/s";
             return $"{bytesPerSec:F0} B/s";
         }
 
@@ -196,53 +182,15 @@ namespace PLFileBrowser
             using var cts = new CancellationTokenSource();
             using var progressDlg = new Form
             {
-                Text = title,
-                Size = new Size(460, 175),
-                StartPosition = FormStartPosition.CenterParent,
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                ControlBox = false,
-                BackColor = NcBlueBg,
-                ForeColor = Color.White,
-                KeyPreview = true
+                Text = title, Size = new Size(460, 175), StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, BackColor = NcBlueBg, ForeColor = Color.White, KeyPreview = true
             };
 
-            var lblFile = new Label
-            {
-                Text = _isEnglish ? "Calculating size..." : "Beräknar storlek...",
-                Dock = DockStyle.Top,
-                Height = 32,
-                Padding = new Padding(12, 10, 12, 0),
-                AutoEllipsis = true
-            };
-
-            var lblStats = new Label
-            {
-                Text = "0%  |  0.0 MB/s",
-                Dock = DockStyle.Top,
-                Height = 28,
-                ForeColor = Color.Yellow,
-                Padding = new Padding(12, 2, 12, 0)
-            };
-
-            var bar = new ProgressBar
-            {
-                Style = ProgressBarStyle.Continuous,
-                Minimum = 0,
-                Maximum = 100,
-                Dock = DockStyle.Top,
-                Height = 22
-            };
-
+            var lblFile = new Label { Text = _isEnglish ? "Calculating size..." : "Beräknar storlek...", Dock = DockStyle.Top, Height = 32, Padding = new Padding(12, 10, 12, 0), AutoEllipsis = true };
+            var lblStats = new Label { Text = "0%  |  0.0 MB/s", Dock = DockStyle.Top, Height = 28, ForeColor = Color.Yellow, Padding = new Padding(12, 2, 12, 0) };
+            var bar = new ProgressBar { Style = ProgressBarStyle.Continuous, Minimum = 0, Maximum = 100, Dock = DockStyle.Top, Height = 22 };
             var cancelPanel = new Panel { Dock = DockStyle.Bottom, Height = 42, Padding = new Padding(0, 6, 12, 6) };
-            var btnCancel = new Button
-            {
-                Text = _isEnglish ? "Cancel (Esc)" : "Avbryt (Esc)",
-                Width = 110,
-                Dock = DockStyle.Right,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(160, 40, 40),
-                ForeColor = Color.White
-            };
+            var btnCancel = new Button { Text = _isEnglish ? "Cancel (Esc)" : "Avbryt (Esc)", Width = 110, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(160, 40, 40), ForeColor = Color.White };
 
             void TriggerCancel()
             {
@@ -256,14 +204,7 @@ namespace PLFileBrowser
             }
 
             btnCancel.Click += (s, e) => TriggerCancel();
-            progressDlg.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Escape)
-                {
-                    e.SuppressKeyPress = true;
-                    TriggerCancel();
-                }
-            };
+            progressDlg.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; TriggerCancel(); } };
 
             cancelPanel.Controls.Add(btnCancel);
             progressDlg.Controls.Add(cancelPanel);
@@ -275,12 +216,9 @@ namespace PLFileBrowser
             {
                 if (cts.IsCancellationRequested) return;
                 string speedText = FormatSpeed(info.SpeedBytesPerSec);
-                double copiedMb = info.BytesCopied / (1024.0 * 1024.0);
-                double totalMb = info.TotalBytes / (1024.0 * 1024.0);
-
                 bar.Value = info.Percent;
                 lblFile.Text = _isEnglish ? $"File: {info.CurrentFile}" : $"Fil: {info.CurrentFile}";
-                lblStats.Text = $"{info.Percent}%  ({copiedMb:F1} / {totalMb:F1} MB)  |  {speedText}";
+                lblStats.Text = $"{info.Percent}%  ({info.BytesCopied / 1048576.0:F1} / {info.TotalBytes / 1048576.0:F1} MB)  |  {speedText}";
                 _statusLabel.Text = $" {title} {info.CurrentFile} ({speedText})";
             });
 
@@ -290,24 +228,15 @@ namespace PLFileBrowser
                 await Task.Run(() => work(progress, cts.Token), cts.Token);
                 _statusLabel.Text = doneStatus;
             }
-            catch (OperationCanceledException)
-            {
-                _statusLabel.Text = _isEnglish ? " Operation canceled by user." : " Åtgärden avbröts av användaren.";
-            }
+            catch (OperationCanceledException) { _statusLabel.Text = _isEnglish ? " Operation canceled by user." : " Åtgärden avbröts av användaren."; }
             catch (Exception ex)
             {
                 _statusLabel.Text = _isEnglish ? " Operation failed." : " Åtgärden misslyckades.";
-                MessageBox.Show(
-                    _isEnglish ? $"File operation error:\n{ex.Message}" : $"Fel vid filhantering:\n{ex.Message}",
-                    _isEnglish ? "Error" : "Fel",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                MessageBox.Show(_isEnglish ? $"File operation error:\n{ex.Message}" : $"Fel vid filhantering:\n{ex.Message}", _isEnglish ? "Error" : "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally
-            {
-                progressDlg.Close();
-            }
+            finally { progressDlg.Close(); }
         }
+
         private void DeleteSelected()
         {
             var targets = _activePanel.GetTargetPaths();
@@ -322,38 +251,24 @@ namespace PLFileBrowser
 
             try
             {
+                ClearPreviewContent();
                 FileService.DeleteMany(targets);
                 _activePanel.RefreshList();
                 _statusLabel.Text = _isEnglish ? $" Deleted {targets.Count} items." : $" Tog bort {targets.Count} objekt.";
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    _isEnglish ? $"Delete failed:\n{ex.Message}" : $"Borttagning misslyckades:\n{ex.Message}",
-                    _isEnglish ? "Error" : "Fel",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                MessageBox.Show(_isEnglish ? $"Delete failed:\n{ex.Message}" : $"Borttagning misslyckades:\n{ex.Message}", _isEnglish ? "Error" : "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         private void CreateFolderInActive()
         {
             if (_activePanel.CurrentPath == "ES_SEARCH") return;
-
-            using var dlg = new Form
-            {
-                Text = _isEnglish ? "F7 - Create new folder" : "F7 - Skapa ny mapp",
-                Size = new Size(400, 140),
-                StartPosition = FormStartPosition.CenterParent,
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                MaximizeBox = false,
-                MinimizeBox = false
-            };
+            using var dlg = new Form { Text = _isEnglish ? "F7 - Create new folder" : "F7 - Skapa ny mapp", Size = new Size(400, 140), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false };
             var txt = new TextBox { Left = 15, Top = 18, Width = 350 };
             var ok = new Button { Text = _isEnglish ? "Create" : "Skapa", Left = 285, Top = 55, Width = 80, DialogResult = DialogResult.OK };
-            dlg.Controls.Add(txt);
-            dlg.Controls.Add(ok);
-            dlg.AcceptButton = ok;
+            dlg.Controls.Add(txt); dlg.Controls.Add(ok); dlg.AcceptButton = ok;
 
             if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(txt.Text))
             {
@@ -363,14 +278,7 @@ namespace PLFileBrowser
                     _activePanel.RefreshList();
                     _statusLabel.Text = _isEnglish ? $" Created folder: {txt.Text.Trim()}" : $" Skapade mapp: {txt.Text.Trim()}";
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(
-                        _isEnglish ? $"Could not create folder:\n{ex.Message}" : $"Kunde inte skapa mapp:\n{ex.Message}",
-                        _isEnglish ? "Error" : "Fel",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
-                }
+                catch (Exception ex) { MessageBox.Show(_isEnglish ? $"Could not create folder:\n{ex.Message}" : $"Kunde inte skapa mapp:\n{ex.Message}", _isEnglish ? "Error" : "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error); }
             }
         }
 
@@ -378,16 +286,11 @@ namespace PLFileBrowser
         {
             var query = _searchBox.Text.Trim();
             if (string.IsNullOrEmpty(query)) return;
-
             _searchBtn.Enabled = false;
             _statusLabel.Text = _isEnglish ? $" Searching with es.exe for '{query}'..." : $" Söker med es.exe efter '{query}'...";
-
             try
             {
-                var scope = _searchGlobalCheck.Checked || _activePanel.CurrentPath == "ES_SEARCH"
-                    ? null
-                    : _activePanel.CurrentPath;
-
+                var scope = _searchGlobalCheck.Checked || _activePanel.CurrentPath == "ES_SEARCH" ? null : _activePanel.CurrentPath;
                 var hits = await FileService.SearchWithEsAsync(query, scope);
                 _activePanel.ShowSearchResults(query, hits);
                 _statusLabel.Text = _isEnglish ? $" ES search done: {hits.Count} hits for '{query}'." : $" ES-sökning klar: {hits.Count} träffar för '{query}'.";
@@ -396,16 +299,9 @@ namespace PLFileBrowser
             catch (Exception ex)
             {
                 _statusLabel.Text = _isEnglish ? " ES search failed." : " ES-sökning misslyckades.";
-                MessageBox.Show(
-                    _isEnglish ? $"Error running es.exe:\n{ex.Message}" : $"Fel vid körning av es.exe:\n{ex.Message}",
-                    "Everything CLI (es.exe)",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                MessageBox.Show(_isEnglish ? $"Error running es.exe:\n{ex.Message}" : $"Fel vid körning av es.exe:\n{ex.Message}", "Everything CLI (es.exe)", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally
-            {
-                _searchBtn.Enabled = true;
-            }
+            finally { _searchBtn.Enabled = true; }
         }
         private sealed class FileEntry
         {
@@ -425,14 +321,12 @@ namespace PLFileBrowser
             public string CurrentPath { get; private set; } = "";
             public bool IsPathEditing => _pathHeader.Focused;
 
-            public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath)
+            public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath, Action<PanelSide> onSelectionChanged)
             {
                 Container = new Panel { Dock = DockStyle.Fill, BackColor = NcBlueBg, Padding = new Padding(2) };
-
                 var headerBar = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = NcInactiveHeader };
                 _driveCombo = new ComboBox { Dock = DockStyle.Left, Width = 65, DropDownStyle = ComboBoxStyle.DropDownList };
-                foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
-                    _driveCombo.Items.Add(d.Name);
+                foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady)) _driveCombo.Items.Add(d.Name);
 
                 _driveCombo.SelectedIndexChanged += (s, e) =>
                 {
@@ -441,45 +335,19 @@ namespace PLFileBrowser
                 };
 
                 var pathHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 5, 6, 0), BackColor = NcInactiveHeader };
-                _pathHeader = new TextBox
-                {
-                    Dock = DockStyle.Fill,
-                    BorderStyle = BorderStyle.None,
-                    BackColor = NcInactiveHeader,
-                    ForeColor = Color.White,
-                    Font = new Font("Consolas", 10f, FontStyle.Bold)
-                };
-
-                _pathHeader.GotFocus += (s, e) =>
-                {
-                    onActivate(this);
-                    if (CurrentPath != "ES_SEARCH")
-                        _pathHeader.SelectAll();
-                };
-
+                _pathHeader = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = NcInactiveHeader, ForeColor = Color.White, Font = new Font("Consolas", 10f, FontStyle.Bold) };
+                _pathHeader.GotFocus += (s, e) => { onActivate(this); if (CurrentPath != "ES_SEARCH") _pathHeader.SelectAll(); };
                 _pathHeader.KeyDown += (s, e) =>
                 {
                     if (e.KeyCode == Keys.Enter)
                     {
                         e.SuppressKeyPress = true;
                         string target = _pathHeader.Text.Trim().Trim('"');
-                        if (Directory.Exists(target))
-                        {
-                            LoadDirectory(target);
-                            List?.Focus();
-                        }
-                        else
-                        {
-                            _pathHeader.Text = CurrentPath;
-                            List?.Focus();
-                        }
-                    }
-                    else if (e.KeyCode == Keys.Escape)
-                    {
-                        e.SuppressKeyPress = true;
-                        _pathHeader.Text = CurrentPath;
+                        if (Directory.Exists(target)) LoadDirectory(target);
+                        else _pathHeader.Text = CurrentPath;
                         List?.Focus();
                     }
+                    else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; _pathHeader.Text = CurrentPath; List?.Focus(); }
                 };
 
                 pathHost.Controls.Add(_pathHeader);
@@ -488,14 +356,8 @@ namespace PLFileBrowser
 
                 List = new ListView
                 {
-                    Dock = DockStyle.Fill,
-                    View = View.Details,
-                    FullRowSelect = true,
-                    MultiSelect = true,
-                    HideSelection = false,
-                    BackColor = NcBlueBg,
-                    ForeColor = NcTextCyan,
-                    BorderStyle = BorderStyle.None
+                    Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true,
+                    HideSelection = false, BackColor = NcBlueBg, ForeColor = NcTextCyan, BorderStyle = BorderStyle.None
                 };
                 List.Columns.Add("Namn", 340);
                 List.Columns.Add("Storlek", 110, HorizontalAlignment.Right);
@@ -503,6 +365,7 @@ namespace PLFileBrowser
 
                 List.GotFocus += (s, e) => onActivate(this);
                 List.Click += (s, e) => onActivate(this);
+                List.SelectedIndexChanged += (s, e) => onSelectionChanged(this);
                 List.DoubleClick += (s, e) => onOpen(this);
                 List.MouseDown += (s, e) =>
                 {
@@ -510,41 +373,19 @@ namespace PLFileBrowser
                     {
                         onActivate(this);
                         var hit = List.GetItemAt(e.X, e.Y);
-                        if (hit?.Tag is FileEntry entry)
-                        {
-                            List.SelectedItems.Clear();
-                            hit.Selected = true;
-                            hit.Focused = true;
-                            onCopyPath(entry.FullPath);
-                        }
-                        else if (CurrentPath != "ES_SEARCH")
-                        {
-                            onCopyPath(CurrentPath);
-                        }
+                        if (hit?.Tag is FileEntry entry) { List.SelectedItems.Clear(); hit.Selected = true; hit.Focused = true; onCopyPath(entry.FullPath); }
+                        else if (CurrentPath != "ES_SEARCH") onCopyPath(CurrentPath);
                     }
                 };
                 List.KeyDown += (s, e) =>
                 {
-                    if (e.KeyCode == Keys.Enter)
-                    {
-                        e.SuppressKeyPress = true;
-                        onOpen(this);
-                    }
-                    else if (e.KeyCode == Keys.Insert || e.KeyCode == Keys.Space)
-                    {
-                        e.SuppressKeyPress = true;
-                        ToggleCurrentTagAndAdvance();
-                    }
-                    else if (e.Control && e.KeyCode == Keys.A)
-                    {
-                        e.SuppressKeyPress = true;
-                        ToggleAllTags();
-                    }
+                    if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; onOpen(this); }
+                    else if (e.KeyCode == Keys.Insert || e.KeyCode == Keys.Space) { e.SuppressKeyPress = true; ToggleCurrentTagAndAdvance(); }
+                    else if (e.Control && e.KeyCode == Keys.A) { e.SuppressKeyPress = true; ToggleAllTags(); }
                 };
 
                 Container.Controls.Add(List);
                 Container.Controls.Add(headerBar);
-
                 LoadDirectory(Directory.Exists(initialPath) ? initialPath : "C:\\");
             }
             public void SetLanguage(bool isEnglish)
@@ -559,15 +400,11 @@ namespace PLFileBrowser
                 if (List.FocusedItem == null) return;
                 int idx = List.FocusedItem.Index;
                 var item = List.Items[idx];
-
                 if (item.Tag is FileEntry entry && !entry.IsParent)
                 {
                     entry.IsTagged = !entry.IsTagged;
-                    item.ForeColor = entry.IsTagged
-                        ? Color.Yellow
-                        : (entry.IsDirectory ? NcDirWhite : NcTextCyan);
+                    item.ForeColor = entry.IsTagged ? Color.Yellow : (entry.IsDirectory ? NcDirWhite : NcTextCyan);
                 }
-
                 if (idx + 1 < List.Items.Count)
                 {
                     List.SelectedItems.Clear();
@@ -579,72 +416,40 @@ namespace PLFileBrowser
 
             private void ToggleAllTags()
             {
-                bool anyUntagged = List.Items.Cast<ListViewItem>()
-                    .Any(i => i.Tag is FileEntry e && !e.IsParent && !e.IsTagged);
-
+                bool anyUntagged = List.Items.Cast<ListViewItem>().Any(i => i.Tag is FileEntry e && !e.IsParent && !e.IsTagged);
                 foreach (ListViewItem item in List.Items)
                 {
                     if (item.Tag is FileEntry entry && !entry.IsParent)
                     {
                         entry.IsTagged = anyUntagged;
-                        item.ForeColor = entry.IsTagged
-                            ? Color.Yellow
-                            : (entry.IsDirectory ? NcDirWhite : NcTextCyan);
+                        item.ForeColor = entry.IsTagged ? Color.Yellow : (entry.IsDirectory ? NcDirWhite : NcTextCyan);
                     }
                 }
             }
 
             public List<string> GetTargetPaths()
             {
-                var tagged = List.Items.Cast<ListViewItem>()
-                    .Select(i => i.Tag as FileEntry)
-                    .Where(e => e != null && !e.IsParent && e.IsTagged)
-                    .Select(e => e!.FullPath)
-                    .ToList();
-
-                if (tagged.Count > 0)
-                    return tagged;
-
-                return List.SelectedItems.Cast<ListViewItem>()
-                    .Select(i => i.Tag as FileEntry)
-                    .Where(e => e != null && !e.IsParent)
-                    .Select(e => e!.FullPath)
-                    .ToList();
+                var tagged = List.Items.Cast<ListViewItem>().Select(i => i.Tag as FileEntry).Where(e => e != null && !e.IsParent && e.IsTagged).Select(e => e!.FullPath).ToList();
+                if (tagged.Count > 0) return tagged;
+                return List.SelectedItems.Cast<ListViewItem>().Select(i => i.Tag as FileEntry).Where(e => e != null && !e.IsParent).Select(e => e!.FullPath).ToList();
             }
 
-				public void SetActiveState(bool active)
+            public void SetActiveState(bool active)
             {
                 var bg = active ? NcActiveHeader : NcInactiveHeader;
                 var fg = active ? Color.Black : Color.White;
                 _pathHeader.BackColor = bg;
                 _pathHeader.ForeColor = fg;
-
-                if (_pathHeader.Parent is Control host)
-                {
-                    host.BackColor = bg;
-                    if (host.Parent is Control bar)
-                        bar.BackColor = bg;
-                }
+                if (_pathHeader.Parent is Control host) { host.BackColor = bg; if (host.Parent is Control bar) bar.BackColor = bg; }
             }
 
-
-            public void RefreshList()
-            {
-                if (CurrentPath != "ES_SEARCH" && Directory.Exists(CurrentPath))
-                    LoadDirectory(CurrentPath);
-            }
+            public void RefreshList() { if (CurrentPath != "ES_SEARCH" && Directory.Exists(CurrentPath)) LoadDirectory(CurrentPath); }
 
             public void GoUp()
             {
-                if (CurrentPath == "ES_SEARCH")
-                {
-                    var fallback = _driveCombo.SelectedItem?.ToString() ?? "C:\\";
-                    LoadDirectory(fallback);
-                    return;
-                }
+                if (CurrentPath == "ES_SEARCH") { LoadDirectory(_driveCombo.SelectedItem?.ToString() ?? "C:\\"); return; }
                 var parent = Directory.GetParent(CurrentPath);
-                if (parent != null)
-                    LoadDirectory(parent.FullName);
+                if (parent != null) LoadDirectory(parent.FullName);
             }
 
             public void LoadDirectory(string path)
@@ -653,81 +458,38 @@ namespace PLFileBrowser
                 {
                     var dirs = FileService.GetDirectories(path);
                     var files = FileService.GetFiles(path);
-
                     CurrentPath = Path.GetFullPath(path);
                     _pathHeader.Text = CurrentPath;
-
                     var root = Path.GetPathRoot(CurrentPath);
-                    if (root != null && _driveCombo.Items.Contains(root))
-                        _driveCombo.SelectedItem = root;
+                    if (root != null && _driveCombo.Items.Contains(root)) _driveCombo.SelectedItem = root;
 
                     List.BeginUpdate();
                     List.Items.Clear();
                     List.BackColor = NcBlueBg;
 
                     if (Directory.GetParent(CurrentPath) != null)
-                    {
-                        var upItem = new ListViewItem(new[] { "[..]", "<UPP>", "" })
-                        {
-                            Tag = new FileEntry { Name = "..", FullPath = CurrentPath, IsDirectory = true, IsParent = true },
-                            ForeColor = NcDirWhite,
-                            BackColor = NcBlueBg
-                        };
-                        List.Items.Add(upItem);
-                    }
+                        List.Items.Add(new ListViewItem(new[] { "[..]", "<UPP>", "" }) { Tag = new FileEntry { Name = "..", FullPath = CurrentPath, IsDirectory = true, IsParent = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg });
 
                     foreach (var d in dirs.OrderBy(x => x))
                     {
-                        try
-                        {
-                            var di = new DirectoryInfo(d);
-                            var item = new ListViewItem(new[] { $"[{di.Name}]", "<MAPP>", di.LastWriteTime.ToString("yyyy-MM-dd HH:mm") })
-                            {
-                                Tag = new FileEntry { Name = di.Name, FullPath = di.FullName, IsDirectory = true },
-                                ForeColor = NcDirWhite,
-                                BackColor = NcBlueBg
-                            };
-                            List.Items.Add(item);
-                        }
-                        catch { }
+                        try { var di = new DirectoryInfo(d); List.Items.Add(new ListViewItem(new[] { $"[{di.Name}]", "<MAPP>", di.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = di.Name, FullPath = di.FullName, IsDirectory = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg }); } catch { }
                     }
-
                     foreach (var f in files.OrderBy(x => x))
                     {
-                        try
-                        {
-                            var fi = new FileInfo(f);
-                            var item = new ListViewItem(new[] { fi.Name, $"{fi.Length:N0}", fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm") })
-                            {
-                                Tag = new FileEntry { Name = fi.Name, FullPath = fi.FullName, IsDirectory = false },
-                                ForeColor = NcTextCyan,
-                                BackColor = NcBlueBg
-                            };
-                            List.Items.Add(item);
-                        }
-                        catch { }
+                        try { var fi = new FileInfo(f); List.Items.Add(new ListViewItem(new[] { fi.Name, $"{fi.Length:N0}", fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = fi.Name, FullPath = fi.FullName, IsDirectory = false }, ForeColor = NcTextCyan, BackColor = NcBlueBg }); } catch { }
                     }
 
-                    if (List.Items.Count > 0)
-                    {
-                        List.Items[0].Selected = true;
-                        List.Items[0].Focused = true;
-                    }
-
+                    if (List.Items.Count > 0) { List.Items[0].Selected = true; List.Items[0].Focused = true; }
                     List.EndUpdate();
                     List.Invalidate();
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Åtkomst nekad eller fel vid läsning av mapp:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                catch (Exception ex) { MessageBox.Show($"Åtkomst nekad eller fel vid läsning av mapp:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
 
             public void ShowSearchResults(string query, List<EsSearchHit> hits)
             {
                 CurrentPath = "ES_SEARCH";
                 _pathHeader.Text = $"[ES Sökresultat: {query}] (Backspace för att gå tillbaka)";
-
                 List.BeginUpdate();
                 List.Items.Clear();
                 List.BackColor = NcBlueBg;
@@ -735,34 +497,16 @@ namespace PLFileBrowser
                 foreach (var hit in hits)
                 {
                     string sizeText = hit.IsDirectory ? "<MAPP>" : $"{hit.Size:N0}";
-                    var item = new ListViewItem(new[] { hit.FullPath, sizeText, hit.Modified })
-                    {
-                        Tag = new FileEntry
-                        {
-                            Name = Path.GetFileName(hit.FullPath),
-                            FullPath = hit.FullPath,
-                            IsDirectory = hit.IsDirectory
-                        },
-                        ForeColor = hit.IsDirectory ? NcDirWhite : NcTextCyan,
-                        BackColor = NcBlueBg
-                    };
-                    List.Items.Add(item);
+                    List.Items.Add(new ListViewItem(new[] { hit.FullPath, sizeText, hit.Modified }) { Tag = new FileEntry { Name = Path.GetFileName(hit.FullPath), FullPath = hit.FullPath, IsDirectory = hit.IsDirectory }, ForeColor = hit.IsDirectory ? NcDirWhite : NcTextCyan, BackColor = NcBlueBg });
                 }
-
-                if (List.Items.Count > 0)
-                {
-                    List.Items[0].Selected = true;
-                    List.Items[0].Focused = true;
-                }
-
+                if (List.Items.Count > 0) { List.Items[0].Selected = true; List.Items[0].Focused = true; }
                 List.EndUpdate();
                 List.Invalidate();
             }
 
             public FileEntry? GetSelectedEntry()
             {
-                if (List.FocusedItem?.Tag is FileEntry focused)
-                    return focused;
+                if (List.FocusedItem?.Tag is FileEntry focused) return focused;
                 if (List.SelectedItems.Count == 0) return null;
                 return List.SelectedItems[0].Tag as FileEntry;
             }

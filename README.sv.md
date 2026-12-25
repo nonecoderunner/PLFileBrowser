@@ -2,13 +2,15 @@
 
 [English](README.md) | **Svenska**
 
-En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-stil, byggd i C# (.NET 11 WinForms) med direktintegration för **Everything (`es.exe`)**.
+En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-stil, byggd i C# (.NET 11 WinForms) med direktintegration för **Everything (`es.exe`)** och inbyggd förhandsvisning för båda panelerna.
 
 ![Skärmdump av PLFileBrowser](example1.png)
 
 ## Funktioner
 
 * **Två paneler med tangentbordsstyrning:** Byt panel med `Tab`, navigera med piltangenterna, gå upp en nivå med `Backspace` och öppna med `Enter`.
+* **4-delad förhandsvisning (`Preview`-kryssruta):** Delar fönstret i ett 2×2-rutnät med oberoende bild-, video- och ljudförhandsvisning under både vänster och höger filpanel utan att låsa filerna på disken.
+* **Helskärmsläge för media (`F`):** Tryck `F` när `Preview` är aktiverat för att visa bilder eller videor i helskärm utan kanter, spola i videor (`Vänster` / `Höger` eller `Ctrl + Vänster/Höger`), pausa (`Space`) och bläddra mellan filer (`Upp` / `Ner`).
 * **Redigerbart sökvägsfält:** Klicka på mappens sökväg överst i någon av panelerna för att skriva eller klistra in en sökväg och tryck `Enter` för att hoppa dit direkt (`Esc` avbryter).
 * **Blixtsnabb sökning med Everything (`es.exe`):** Tryck `Ctrl+F` eller `Alt+F7` för att söka i aktuell mapp eller över hela datorn.
 * **Multimarkering:** Markera flera filer och mappar med `Insert`, `Space`, `Ctrl+A` eller `Shift`/`Ctrl` + klick.
@@ -19,14 +21,15 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 ## Förkrav
 
 * **Windows 10 / 11**
-* **[.NET 11 SDK](https://microsoft.com)** (för att bygga och köra från källkod)
-* **[Everything](https://voidtools.com)** igång i bakgrunden samt **`es.exe` (Everything CLI)** i din Windows `PATH` för att sökfunktionen ska fungera.
+* **[.NET 11 SDK](https://microsoft.com/download/dotnet/)** (för att bygga och köra från källkod)
+* **[Everything](https://voidtools.com/downloads/)** igång i bakgrunden samt **`es.exe` (Everything CLI)** i din Windows `PATH` för att sökfunktionen ska fungera.
+* *(Valfritt)* **[K-Lite Codec Pack Basic](https://codecguide.com/download_kl.htm)** för utökat formatstöd (t.ex. `.webm`, `.mkv` och HEVC) i den inbyggda mediaspelaren.
 
 ## Kom igång (Bygg & Kör)
 
 1. **Klona repot:**
    ```cmd
-   git clone https://github.com
+   git clone https://github.com/nonecoderunner/PLFileBrowser
    cd PLFileBrowser
    ```
 
@@ -52,6 +55,11 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 | `Högerklick` | Kopiera fullständig sökväg (eller aktuell mapp) till urklipp |
 | `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
 | `Ctrl + A` | Markera/avmarkera alla i panelen |
+| `F` *(med Preview på)* | Öppna aktiv förhandsvisning i helskärm |
+| `Vänster` / `Höger` *(video)* | Spola video -5 sek / +5 sek (`Ctrl + Vänster/Höger` för -30 sek / +30 sek) |
+| `Upp` / `Ner` *(helskärm)* | Nästa / föregående bild eller mediafil |
+| `Space` *(video i helskärm)* | Pausa / spela video |
+| `F` / `Esc` *(helskärm)* | Avsluta helskärm |
 | `F2` | Byt namn på markerad fil eller mapp |
 | `F5` | Kopiera markerade objekt |
 | `F6` | Flytta markerade objekt |

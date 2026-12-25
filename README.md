@@ -2,13 +2,15 @@
 
 **English** | [Svenska](README.sv.md)
 
-A fast, dual-pane file manager for Windows in classic Norton Commander style, built in C# (.NET 11 WinForms) with direct integration for **Everything (`es.exe`)**.
+A fast, dual-pane file manager for Windows in classic Norton Commander style, built in C# (.NET 11 WinForms) with direct integration for **Everything (`es.exe`)** and built-in side-by-side media preview.
 
 ![Screenshot of PLFileBrowser](example1.png)
 
 ## Features
 
 * **Dual-pane keyboard navigation:** Switch panes with `Tab`, navigate with arrow keys, go up one level with `Backspace`, and open with `Enter`.
+* **4-pane split media preview (`Preview` checkbox):** Split the window into a 2×2 layout with independent image, video, and audio previews underneath both the left and right file panes without locking files on disk.
+* **Fullscreen media viewer (`F`):** Press `F` when preview is enabled to view images or videos in borderless fullscreen, seek videos (`Left` / `Right` or `Ctrl + Left/Right`), pause (`Space`), and step through files (`Up` / `Down`).
 * **Editable path header:** Click the folder path at the top of either pane to type or paste a directory path and press `Enter` to jump directly to it (`Esc` cancels).
 * **Blazing-fast search with Everything (`es.exe`):** Press `Ctrl+F` or `Alt+F7` to search within the current folder or across the entire PC.
 * **Multi-selection:** Tag multiple files and folders using `Insert`, `Space`, `Ctrl+A`, or `Shift`/`Ctrl` + click.
@@ -19,14 +21,15 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 ## Prerequisites
 
 * **Windows 10 / 11**
-* **[.NET 11 SDK](https://microsoft.com)** (to build and run from source)
-* **[Everything](https://voidtools.com)** running in the background and **`es.exe` (Everything CLI)** in your Windows `PATH` for search functionality.
+* **[.NET 11 SDK](https://microsoft.com/download/dotnet/)** (to build and run from source)
+* **[Everything](https://voidtools.com/downloads/)** running in the background and **`es.exe` (Everything CLI)** in your Windows `PATH` for search functionality.
+* *(Optional)* **[K-Lite Codec Pack Basic](https://codecguide.com/download_kl.htm)** for extra format support (such as `.webm`, `.mkv`, and HEVC) in the built-in media player.
 
 ## Getting Started (Build & Run)
 
 1. **Clone the repository:**
    ```cmd
-   git clone https://github.com
+   git clone https://github.com/nonecoderunner/PLFileBrowser
    cd PLFileBrowser
    ```
 
@@ -52,6 +55,11 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 | `Right-click` | Copy full path of item (or current folder) to clipboard |
 | `Insert` / `Space` | Tag/untag item and advance to next |
 | `Ctrl + A` | Tag/untag all items in active pane |
+| `F` *(with Preview on)* | Toggle borderless fullscreen for active preview |
+| `Left` / `Right` *(video)* | Seek video -5s / +5s (`Ctrl + Left/Right` for -30s / +30s) |
+| `Up` / `Down` *(fullscreen)* | Next / previous image or media file |
+| `Space` *(fullscreen video)* | Pause / play video |
+| `F` / `Esc` *(fullscreen)* | Exit fullscreen |
 | `F2` | Rename selected file or folder |
 | `F5` | Copy selected/tagged items |
 | `F6` | Move selected/tagged items |

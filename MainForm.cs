@@ -11,10 +11,15 @@ namespace PLFileBrowser
         private readonly PanelSide _rightPanel;
         private PanelSide _activePanel = null!;
 
+        private readonly TableLayoutPanel _split;
+        private readonly PreviewBox _leftPreview;
+        private readonly PreviewBox _rightPreview;
+
         private bool _isEnglish = false;
         private readonly Label _lblSearch;
         private readonly TextBox _searchBox;
         private readonly CheckBox _searchGlobalCheck;
+        private readonly CheckBox _previewCheck;
         private readonly Button _searchBtn;
         private readonly Button _langBtn;
         private readonly Label _statusLabel;
@@ -37,52 +42,52 @@ namespace PLFileBrowser
             var topBar = new Panel { Dock = DockStyle.Top, Height = 36, BackColor = Color.FromArgb(25, 25, 35), Padding = new Padding(6, 5, 6, 5) };
             _lblSearch = new Label { Text = "ES Sök (Ctrl+F):", ForeColor = Color.White, AutoSize = true, Dock = DockStyle.Left, Padding = new Padding(0, 4, 6, 0) };
             _searchBox = new TextBox { Dock = DockStyle.Fill, BackColor = Color.FromArgb(40, 40, 55), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+            _previewCheck = new CheckBox { Text = "Preview", ForeColor = NcTextCyan, AutoSize = true, Dock = DockStyle.Right, Padding = new Padding(8, 3, 8, 0) };
             _searchGlobalCheck = new CheckBox { Text = "Hela datorn", ForeColor = Color.LightGray, AutoSize = true, Dock = DockStyle.Right, Padding = new Padding(8, 3, 8, 0) };
             _searchBtn = new Button { Text = "Sök", Width = 75, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(0, 110, 160), ForeColor = Color.White };
             _langBtn = new Button { Text = "EN", Width = 45, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 60, 80), ForeColor = Color.Yellow };
 
             _langBtn.Click += (s, e) => ToggleLanguage();
+            _previewCheck.CheckedChanged += (s, e) => TogglePreviewPane(_previewCheck.Checked);
             _searchBtn.Click += async (s, e) => await RunEsSearchAsync();
             _searchBox.KeyDown += async (s, e) =>
             {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    await RunEsSearchAsync();
-                }
-                else if (e.KeyCode == Keys.Escape)
-                {
-                    e.SuppressKeyPress = true;
-                    _activePanel?.List.Focus();
-                }
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await RunEsSearchAsync(); }
+                else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; _activePanel?.List.Focus(); }
             };
 
             topBar.Controls.Add(_searchBox);
+            topBar.Controls.Add(_previewCheck);
             topBar.Controls.Add(_searchGlobalCheck);
             topBar.Controls.Add(_searchBtn);
             topBar.Controls.Add(_langBtn);
             topBar.Controls.Add(_lblSearch);
 
-            var split = new TableLayoutPanel
+            _split = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 2,
-                RowCount = 1,
+                RowCount = 2,
                 BackColor = Color.Black,
                 Margin = new Padding(0),
                 Padding = new Padding(2)
             };
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-            split.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            _split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            _split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            _split.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            _split.RowStyles.Add(new RowStyle(SizeType.Percent, 0f));
 
             var startDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            _leftPanel = new PanelSide(startDir, SetActivePanel, OpenSelectedItem, CopyPathToClipboard);
-            _rightPanel = new PanelSide("C:\\", SetActivePanel, OpenSelectedItem, CopyPathToClipboard);
+            _leftPanel = new PanelSide(startDir, SetActivePanel, OpenSelectedItem, CopyPathToClipboard, OnSelectionChanged);
+            _rightPanel = new PanelSide("C:\\", SetActivePanel, OpenSelectedItem, CopyPathToClipboard, OnSelectionChanged);
 
-            split.Controls.Add(_leftPanel.Container, 0, 0);
-            split.Controls.Add(_rightPanel.Container, 1, 0);
+            _leftPreview = new PreviewBox();
+            _rightPreview = new PreviewBox();
 
+            _split.Controls.Add(_leftPanel.Container, 0, 0);
+            _split.Controls.Add(_rightPanel.Container, 1, 0);
+            _split.Controls.Add(_leftPreview.Container, 0, 1);
+            _split.Controls.Add(_rightPreview.Container, 1, 1);
             var bottomBar = new Panel { Dock = DockStyle.Bottom, Height = 52, BackColor = Color.Black };
             _statusLabel = new Label
             {
@@ -108,13 +113,14 @@ namespace PLFileBrowser
             bottomBar.Controls.Add(fnBar);
             bottomBar.Controls.Add(_statusLabel);
 
-            Controls.Add(split);
+            Controls.Add(_split);
             Controls.Add(topBar);
             Controls.Add(bottomBar);
 
             _activePanel = _leftPanel;
             SetActivePanel(_leftPanel);
         }
+
         private Button AddFnButton(TableLayoutPanel bar, int col, string text, Action onClick)
         {
             var btn = new Button
@@ -152,6 +158,7 @@ namespace PLFileBrowser
 
             _leftPanel.SetLanguage(_isEnglish);
             _rightPanel.SetLanguage(_isEnglish);
+            UpdateAllPreviews();
         }
 
         private void SetActivePanel(PanelSide panel)
@@ -159,6 +166,14 @@ namespace PLFileBrowser
             _activePanel = panel;
             _leftPanel.SetActiveState(_leftPanel == panel);
             _rightPanel.SetActiveState(_rightPanel == panel);
+        }
+
+        private void OnSelectionChanged(PanelSide panel)
+        {
+            if (!_previewCheck.Checked) return;
+            Action? restore = () => _activePanel?.List.Focus();
+            if (panel == _leftPanel) _leftPreview.Update(_leftPanel.GetSelectedEntry(), _isEnglish, restore);
+            else if (panel == _rightPanel) _rightPreview.Update(_rightPanel.GetSelectedEntry(), _isEnglish, restore);
         }
 
         private PanelSide InactivePanel => _activePanel == _leftPanel ? _rightPanel : _leftPanel;
@@ -175,30 +190,32 @@ namespace PLFileBrowser
                     SetActivePanel(target);
                     target.List.Focus();
                     return true;
-                case Keys.F2:
-                    RenameSelected();
-                    return true;
-                case Keys.F5:
-                    CopySelected();
-                    return true;
-                case Keys.F6:
-                    MoveSelected();
-                    return true;
-                case Keys.F7:
-                    CreateFolderInActive();
-                    return true;
+                case Keys.F:
+                    if (_previewCheck.Checked)
+                    {
+                        ToggleActivePreviewFullscreen();
+                        return true;
+                    }
+                    break;
+                case Keys.Right:
+                case Keys.Control | Keys.Right:
+                    if (_previewCheck.Checked && SeekActivePreview((keyData & Keys.Control) == Keys.Control ? 30.0 : 5.0))
+                        return true;
+                    break;
+                case Keys.Left:
+                case Keys.Control | Keys.Left:
+                    if (_previewCheck.Checked && SeekActivePreview((keyData & Keys.Control) == Keys.Control ? -30.0 : -5.0))
+                        return true;
+                    break;
+                case Keys.F2: RenameSelected(); return true;
+                case Keys.F5: CopySelected(); return true;
+                case Keys.F6: MoveSelected(); return true;
+                case Keys.F7: CreateFolderInActive(); return true;
                 case Keys.F8:
-                case Keys.Delete:
-                    DeleteSelected();
-                    return true;
+                case Keys.Delete: DeleteSelected(); return true;
                 case Keys.Control | Keys.F:
-                case Keys.Alt | Keys.F7:
-                    _searchBox.Focus();
-                    _searchBox.SelectAll();
-                    return true;
-                case Keys.Back:
-                    _activePanel.GoUp();
-                    return true;
+                case Keys.Alt | Keys.F7: _searchBox.Focus(); _searchBox.SelectAll(); return true;
+                case Keys.Back: _activePanel.GoUp(); return true;
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
