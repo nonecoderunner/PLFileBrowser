@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -21,6 +22,7 @@ namespace PLFileBrowser
         private readonly CheckBox _searchGlobalCheck;
         private readonly CheckBox _previewCheck;
         private readonly Button _searchBtn;
+        private readonly Button _cmdBtn;
         private readonly Button _langBtn;
         private readonly Label _statusLabel;
         private readonly Button[] _fnButtons = new Button[7];
@@ -45,8 +47,10 @@ namespace PLFileBrowser
             _previewCheck = new CheckBox { Text = "Preview", ForeColor = NcTextCyan, AutoSize = true, Dock = DockStyle.Right, Padding = new Padding(8, 3, 8, 0) };
             _searchGlobalCheck = new CheckBox { Text = "Hela datorn", ForeColor = Color.LightGray, AutoSize = true, Dock = DockStyle.Right, Padding = new Padding(8, 3, 8, 0) };
             _searchBtn = new Button { Text = "Sök", Width = 75, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(0, 110, 160), ForeColor = Color.White };
+            _cmdBtn = new Button { Text = "CMD", Width = 50, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(45, 45, 65), ForeColor = NcTextCyan };
             _langBtn = new Button { Text = "EN", Width = 45, Dock = DockStyle.Right, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(60, 60, 80), ForeColor = Color.Yellow };
 
+            _cmdBtn.Click += (s, e) => OpenCmdInActiveFolder();
             _langBtn.Click += (s, e) => ToggleLanguage();
             _previewCheck.CheckedChanged += (s, e) => TogglePreviewPane(_previewCheck.Checked);
             _searchBtn.Click += async (s, e) => await RunEsSearchAsync();
@@ -60,6 +64,7 @@ namespace PLFileBrowser
             topBar.Controls.Add(_previewCheck);
             topBar.Controls.Add(_searchGlobalCheck);
             topBar.Controls.Add(_searchBtn);
+            topBar.Controls.Add(_cmdBtn);
             topBar.Controls.Add(_langBtn);
             topBar.Controls.Add(_lblSearch);
 
@@ -119,6 +124,31 @@ namespace PLFileBrowser
 
             _activePanel = _leftPanel;
             SetActivePanel(_leftPanel);
+        }
+
+        private void OpenCmdInActiveFolder()
+        {
+            string dir = _activePanel?.CurrentPath ?? "";
+            if (string.IsNullOrEmpty(dir) || dir == "ES_SEARCH" || !Directory.Exists(dir))
+            {
+                dir = InactivePanel?.CurrentPath ?? "C:\\";
+                if (!Directory.Exists(dir)) dir = "C:\\";
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    WorkingDirectory = dir,
+                    UseShellExecute = true
+                });
+                _statusLabel.Text = _isEnglish ? $" Opened CMD in: {dir}" : $" Öppnade CMD i: {dir}";
+            }
+            catch (Exception ex)
+            {
+                _statusLabel.Text = _isEnglish ? $" Could not open CMD: {ex.Message}" : $" Kunde inte öppna CMD: {ex.Message}";
+            }
         }
 
         private Button AddFnButton(TableLayoutPanel bar, int col, string text, Action onClick)
@@ -189,6 +219,9 @@ namespace PLFileBrowser
                     var target = InactivePanel;
                     SetActivePanel(target);
                     target.List.Focus();
+                    return true;
+                case Keys.Control | Keys.T:
+                    OpenCmdInActiveFolder();
                     return true;
                 case Keys.F:
                     if (_previewCheck.Checked)
