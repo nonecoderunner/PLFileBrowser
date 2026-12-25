@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -200,13 +201,38 @@ namespace PLFileBrowser
             public string FullPath { get; init; } = "";
             public bool IsDirectory { get; init; }
             public bool IsParent { get; init; }
+            public long Size { get; init; }
+            public DateTime Modified { get; init; }
             public bool IsTagged { get; set; }
+        }
+
+        private sealed class EntryComparer : IComparer
+        {
+            public int Column { get; set; } = 0;
+            public bool Ascending { get; set; } = true;
+
+            public int Compare(object? x, object? y)
+            {
+                if ((x as ListViewItem)?.Tag is not FileEntry a || (y as ListViewItem)?.Tag is not FileEntry b) return 0;
+                if (a.IsParent != b.IsParent) return a.IsParent ? -1 : 1;
+                if (a.IsDirectory != b.IsDirectory) return a.IsDirectory ? -1 : 1;
+
+                int res = Column switch
+                {
+                    1 => a.Size.CompareTo(b.Size),
+                    2 => a.Modified.CompareTo(b.Modified),
+                    _ => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name)
+                };
+                if (res == 0) res = StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name);
+                return Ascending ? res : -res;
+            }
         }
 
         private sealed class PanelSide
         {
             public Panel Container { get; }
             public ListView List { get; }
+            private readonly EntryComparer _sorter = new();
             private readonly ComboBox _driveCombo;
             private readonly TextBox _pathHeader = null!;
             public string CurrentPath { get; private set; } = "";
@@ -232,9 +258,16 @@ namespace PLFileBrowser
                 };
 
                 pathHost.Controls.Add(_pathHeader); headerBar.Controls.Add(pathHost); headerBar.Controls.Add(_driveCombo);
-                List = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, HideSelection = false, BackColor = NcBlueBg, ForeColor = NcTextCyan, BorderStyle = BorderStyle.None };
+                List = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, HideSelection = false, BackColor = NcBlueBg, ForeColor = NcTextCyan, BorderStyle = BorderStyle.None, ListViewItemSorter = _sorter };
                 List.Columns.Add("Namn", 340); List.Columns.Add("Storlek", 110, HorizontalAlignment.Right); List.Columns.Add("Ändrad", 150);
 
+                List.ColumnClick += (s, e) =>
+                {
+                    onActivate(this);
+                    if (_sorter.Column == e.Column) _sorter.Ascending = !_sorter.Ascending;
+                    else { _sorter.Column = e.Column; _sorter.Ascending = e.Column == 0; }
+                    List.Sort();
+                };
                 List.GotFocus += (s, e) => onActivate(this);
                 List.Click += (s, e) => onActivate(this);
                 List.SelectedIndexChanged += (s, e) => onSelectionChanged(this);
@@ -334,26 +367,31 @@ namespace PLFileBrowser
                     if (Directory.GetParent(CurrentPath) != null)
                         List.Items.Add(new ListViewItem(new[] { "[..]", "<UPP>", "" }) { Tag = new FileEntry { Name = "..", FullPath = CurrentPath, IsDirectory = true, IsParent = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg });
 
-                    int selectIndex = 0;
-                    foreach (var d in dirs.OrderBy(x => x))
+                    foreach (var d in dirs)
                     {
                         try
                         {
                             var di = new DirectoryInfo(d);
-                            List.Items.Add(new ListViewItem(new[] { $"[{di.Name}]", "<MAPP>", di.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = di.Name, FullPath = di.FullName, IsDirectory = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg });
-                            if (!string.IsNullOrEmpty(selectItemName) && di.Name.Equals(selectItemName, StringComparison.OrdinalIgnoreCase)) selectIndex = List.Items.Count - 1;
+                            List.Items.Add(new ListViewItem(new[] { $"[{di.Name}]", "<MAPP>", di.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = di.Name, FullPath = di.FullName, IsDirectory = true, Modified = di.LastWriteTime }, ForeColor = NcDirWhite, BackColor = NcBlueBg });
                         }
                         catch { }
                     }
-                    foreach (var f in files.OrderBy(x => x))
+                    foreach (var f in files)
                     {
                         try
                         {
                             var fi = new FileInfo(f);
-                            List.Items.Add(new ListViewItem(new[] { fi.Name, $"{fi.Length:N0}", fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = fi.Name, FullPath = fi.FullName, IsDirectory = false }, ForeColor = NcTextCyan, BackColor = NcBlueBg });
-                            if (!string.IsNullOrEmpty(selectItemName) && fi.Name.Equals(selectItemName, StringComparison.OrdinalIgnoreCase)) selectIndex = List.Items.Count - 1;
+                            List.Items.Add(new ListViewItem(new[] { fi.Name, $"{fi.Length:N0}", fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = fi.Name, FullPath = fi.FullName, IsDirectory = false, Size = fi.Length, Modified = fi.LastWriteTime }, ForeColor = NcTextCyan, BackColor = NcBlueBg });
                         }
                         catch { }
+                    }
+
+                    List.Sort();
+                    int selectIndex = 0;
+                    if (!string.IsNullOrEmpty(selectItemName))
+                    {
+                        for (int i = 0; i < List.Items.Count; i++)
+                            if (List.Items[i].Tag is FileEntry e && !e.IsParent && e.Name.Equals(selectItemName, StringComparison.OrdinalIgnoreCase)) { selectIndex = i; break; }
                     }
 
                     if (List.Items.Count > 0) { List.Items[selectIndex].Selected = true; List.Items[selectIndex].Focused = true; List.EnsureVisible(selectIndex); }
@@ -368,7 +406,11 @@ namespace PLFileBrowser
                 _pathHeader.Text = $"[ES Sökresultat: {query}] (Backspace för att gå tillbaka)";
                 List.BeginUpdate(); List.Items.Clear(); List.BackColor = NcBlueBg;
                 foreach (var hit in hits)
-                    List.Items.Add(new ListViewItem(new[] { hit.FullPath, hit.IsDirectory ? "<MAPP>" : $"{hit.Size:N0}", hit.Modified }) { Tag = new FileEntry { Name = Path.GetFileName(hit.FullPath), FullPath = hit.FullPath, IsDirectory = hit.IsDirectory }, ForeColor = hit.IsDirectory ? NcDirWhite : NcTextCyan, BackColor = NcBlueBg });
+                {
+                    DateTime.TryParse(hit.Modified, out var dt);
+                    List.Items.Add(new ListViewItem(new[] { hit.FullPath, hit.IsDirectory ? "<MAPP>" : $"{hit.Size:N0}", hit.Modified }) { Tag = new FileEntry { Name = Path.GetFileName(hit.FullPath), FullPath = hit.FullPath, IsDirectory = hit.IsDirectory, Size = hit.Size, Modified = dt }, ForeColor = hit.IsDirectory ? NcDirWhite : NcTextCyan, BackColor = NcBlueBg });
+                }
+                List.Sort();
                 if (List.Items.Count > 0) { List.Items[0].Selected = true; List.Items[0].Focused = true; }
                 List.EndUpdate(); List.Invalidate();
             }
