@@ -320,6 +320,8 @@ namespace PLFileBrowser
             private readonly TextBox _pathHeader = null!;
             public string CurrentPath { get; private set; } = "";
             public bool IsPathEditing => _pathHeader.Focused;
+            private string _typeBuffer = "";
+            private DateTime _lastTypeTime = DateTime.MinValue;
 
             public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath, Action<PanelSide> onSelectionChanged)
             {
@@ -382,6 +384,35 @@ namespace PLFileBrowser
                     if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; onOpen(this); }
                     else if (e.KeyCode == Keys.Insert || e.KeyCode == Keys.Space) { e.SuppressKeyPress = true; ToggleCurrentTagAndAdvance(); }
                     else if (e.Control && e.KeyCode == Keys.A) { e.SuppressKeyPress = true; ToggleAllTags(); }
+                };
+                List.KeyPress += (s, e) =>
+                {
+                    if (char.IsControl(e.KeyChar) || e.KeyChar == ' ') return;
+                    e.Handled = true;
+
+                    if ((DateTime.UtcNow - _lastTypeTime).TotalMilliseconds > 800)
+                        _typeBuffer = "";
+                    _lastTypeTime = DateTime.UtcNow;
+                    _typeBuffer += e.KeyChar;
+
+                    int start = List.FocusedItem?.Index ?? 0;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        int from = pass == 0 ? start : 0;
+                        int to = pass == 0 ? List.Items.Count : start;
+                        for (int i = from; i < to; i++)
+                        {
+                            if (List.Items[i].Tag is FileEntry entry && !entry.IsParent &&
+                                entry.Name.StartsWith(_typeBuffer, StringComparison.OrdinalIgnoreCase))
+                            {
+                                List.SelectedItems.Clear();
+                                List.Items[i].Selected = true;
+                                List.Items[i].Focused = true;
+                                List.EnsureVisible(i);
+                                return;
+                            }
+                        }
+                    }
                 };
 
                 Container.Controls.Add(List);
@@ -449,10 +480,14 @@ namespace PLFileBrowser
             {
                 if (CurrentPath == "ES_SEARCH") { LoadDirectory(_driveCombo.SelectedItem?.ToString() ?? "C:\\"); return; }
                 var parent = Directory.GetParent(CurrentPath);
-                if (parent != null) LoadDirectory(parent.FullName);
+                if (parent != null)
+                {
+                    string previousFolderName = Path.GetFileName(CurrentPath.TrimEnd('\\', '/'));
+                    LoadDirectory(parent.FullName, previousFolderName);
+                }
             }
 
-            public void LoadDirectory(string path)
+            public void LoadDirectory(string path, string? selectFolderName = null)
             {
                 try
                 {
@@ -470,16 +505,30 @@ namespace PLFileBrowser
                     if (Directory.GetParent(CurrentPath) != null)
                         List.Items.Add(new ListViewItem(new[] { "[..]", "<UPP>", "" }) { Tag = new FileEntry { Name = "..", FullPath = CurrentPath, IsDirectory = true, IsParent = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg });
 
+                    int selectIndex = 0;
                     foreach (var d in dirs.OrderBy(x => x))
                     {
-                        try { var di = new DirectoryInfo(d); List.Items.Add(new ListViewItem(new[] { $"[{di.Name}]", "<MAPP>", di.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = di.Name, FullPath = di.FullName, IsDirectory = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg }); } catch { }
+                        try
+                        {
+                            var di = new DirectoryInfo(d);
+                            var item = new ListViewItem(new[] { $"[{di.Name}]", "<MAPP>", di.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = di.Name, FullPath = di.FullName, IsDirectory = true }, ForeColor = NcDirWhite, BackColor = NcBlueBg };
+                            List.Items.Add(item);
+                            if (!string.IsNullOrEmpty(selectFolderName) && di.Name.Equals(selectFolderName, StringComparison.OrdinalIgnoreCase))
+                                selectIndex = List.Items.Count - 1;
+                        }
+                        catch { }
                     }
                     foreach (var f in files.OrderBy(x => x))
                     {
                         try { var fi = new FileInfo(f); List.Items.Add(new ListViewItem(new[] { fi.Name, $"{fi.Length:N0}", fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm") }) { Tag = new FileEntry { Name = fi.Name, FullPath = fi.FullName, IsDirectory = false }, ForeColor = NcTextCyan, BackColor = NcBlueBg }); } catch { }
                     }
 
-                    if (List.Items.Count > 0) { List.Items[0].Selected = true; List.Items[0].Focused = true; }
+                    if (List.Items.Count > 0)
+                    {
+                        List.Items[selectIndex].Selected = true;
+                        List.Items[selectIndex].Focused = true;
+                        List.EnsureVisible(selectIndex);
+                    }
                     List.EndUpdate();
                     List.Invalidate();
                 }
