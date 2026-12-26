@@ -47,24 +47,32 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 
 ## Kortkommandon & Musstyrning
 
+
 | Kontroll | Åtgärd |
 | :--- | :--- |
 | `Tab` | Byt aktiv panel |
 | `Enter` | Öppna mapp eller fil |
-| `Backspace` | Gå upp en mappnivå |
+| `Backspace` | Gå upp en mappnivå (markerar mappen du lämnade) |
+| `Skriv bokstäver` | Snabbsök och hoppa direkt till både mappar och filer |
+| `Klicka på kolumnrubrik` | Sortera efter Namn, Storlek eller Ändrad |
 | `Klicka på sökvägen` | Skriv eller klistra in en mappsökväg och tryck `Enter` för att navigera |
 | `Högerklick` | Kopiera fullständig sökväg (eller aktuell mapp) till urklipp |
 | `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
 | `Ctrl + A` | Markera/avmarkera alla i panelen |
-| `Ctrl + J` | Hoppa till markerad fil utanför sök, oavsett disk |
-| `F` *(med Preview på)* | Öppna aktiv förhandsvisning i helskärm |
+| `Ctrl + Z` | Ångra mappbyte (`Backspace`, `Ctrl+E`, `Ctrl+U`, `Ctrl+J`) |
+| `Ctrl + E` | Öppna samma mapp i den andra panelen |
+| `Ctrl + U` | Byt plats på vänster och höger panel |
+| `Ctrl + R` | Ladda om båda panelerna och förhandsvisningarna |
+| `Ctrl + T` / `CMD` | Öppna Kommandotolken (`cmd.exe`) i aktiv mapp |
+| `Ctrl + J` | Hoppa direkt till vald sökträffs mapp oavsett disk |
+| `F` *(med Preview på)* | Öppna aktiv förhandsvisning i helskärm (bild, video, text/NFO) |
 | `Vänster` / `Höger` *(video)* | Spola video -5 sek / +5 sek (`Ctrl + Vänster/Höger` för -30 sek / +30 sek) |
-| `Upp` / `Ner` *(helskärm)* | Nästa / föregående bild eller mediafil |
+| `Upp` / `Ner` *(helskärm)* | Nästa / föregående bild-, media- eller text/NFO-fil |
 | `Space` *(video i helskärm)* | Pausa / spela video |
 | `F` / `Esc` *(helskärm)* | Avsluta helskärm |
 | `F2` | Byt namn på markerad fil eller mapp |
 | `F5` | Kopiera markerade objekt |
 | `F6` | Flytta markerade objekt |
 | `F7` | Skapa ny mapp |
-| `F8` / `Delete` | Ta bort markerade objekt |
+| `F8` / `Delete` | Ta bort markerade objekt (behåller markörens radposition) |
 | `Ctrl + F` / `Alt + F7` | Sök med Everything (`es.exe`) |

@@ -47,24 +47,32 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 
 ## Keyboard & Mouse Controls
 
+
 | Control | Action |
 | :--- | :--- |
 | `Tab` | Switch active pane |
 | `Enter` | Open folder or file |
-| `Backspace` | Go up one folder level |
+| `Backspace` | Go up one folder level (re-selects exited folder) |
+| `Type letters` | Quick type-ahead jump across both folders and files |
+| `Click column header` | Sort by Name, Size, or Modified date |
 | `Click path header` | Type or paste a folder path and press `Enter` to navigate |
 | `Right-click` | Copy full path of item (or current folder) to clipboard |
 | `Insert` / `Space` | Tag/untag item and advance to next |
 | `Ctrl + A` | Tag/untag all items in active pane |
-| `Ctrl + J` | Jump to file location outside search, to any drive |
-| `F` *(with Preview on)* | Toggle borderless fullscreen for active preview |
+| `Ctrl + Z` | Undo folder navigation (`Backspace`, `Ctrl+E`, `Ctrl+U`, `Ctrl+J`) |
+| `Ctrl + E` | Open active folder in the opposite pane (Equalize panels) |
+| `Ctrl + U` | Swap left and right panes |
+| `Ctrl + R` | Refresh both panes and previews |
+| `Ctrl + T` / `CMD` | Open Command Prompt (`cmd.exe`) in active folder |
+| `Ctrl + J` | Jump to selected search hit's folder on any drive |
+| `F` *(with Preview on)* | Toggle borderless fullscreen for active preview (image, video, text/NFO) |
 | `Left` / `Right` *(video)* | Seek video -5s / +5s (`Ctrl + Left/Right` for -30s / +30s) |
-| `Up` / `Down` *(fullscreen)* | Next / previous image or media file |
+| `Up` / `Down` *(fullscreen)* | Next / previous image, media, or text/NFO file |
 | `Space` *(fullscreen video)* | Pause / play video |
 | `F` / `Esc` *(fullscreen)* | Exit fullscreen |
 | `F2` | Rename selected file or folder |
 | `F5` | Copy selected/tagged items |
 | `F6` | Move selected/tagged items |
 | `F7` | Create new folder |
-| `F8` / `Delete` | Delete selected/tagged items |
+| `F8` / `Delete` | Delete selected/tagged items (keeps cursor position) |
 | `Ctrl + F` / `Alt + F7` | Search with Everything (`es.exe`) |
