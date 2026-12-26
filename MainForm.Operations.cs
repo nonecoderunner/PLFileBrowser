@@ -186,11 +186,10 @@ namespace PLFileBrowser
             _statusLabel.Text = _isEnglish ? $" Searching with es.exe for '{query}'..." : $" Söker med es.exe efter '{query}'...";
             try
             {
-                var scope = _searchGlobalCheck.Checked || _activePanel.CurrentPath == "ES_SEARCH" ? null : _activePanel.CurrentPath;
+                var scope = _searchGlobalCheck.Checked ? null : _activePanel.SearchBasePath;
                 var hits = await FileService.SearchWithEsAsync(query, scope);
                 _activePanel.ShowSearchResults(query, hits);
                 _statusLabel.Text = _isEnglish ? $" ES search done: {hits.Count} hits for '{query}'." : $" ES-sökning klar: {hits.Count} träffar för '{query}'.";
-                _activePanel.List.Focus();
             }
             catch (Exception ex) { _statusLabel.Text = _isEnglish ? " ES search failed." : " ES-sökning misslyckades."; MessageBox.Show(_isEnglish ? $"Error running es.exe:\n{ex.Message}" : $"Fel vid körning av es.exe:\n{ex.Message}", "Everything CLI (es.exe)", MessageBoxButtons.OK, MessageBoxIcon.Error); }
             finally { _searchBtn.Enabled = true; }
@@ -238,6 +237,8 @@ namespace PLFileBrowser
             private readonly Action<PanelSide, string, string?> _onNavigate;
             private bool _suppressDriveEvent = false;
             public string CurrentPath { get; private set; } = "";
+            public string LastFolderPath { get; private set; } = "";
+            public string SearchBasePath => CurrentPath == "ES_SEARCH" ? LastFolderPath : CurrentPath;
             public bool IsPathEditing => _pathHeader.Focused;
             private string _typeBuffer = "";
             private DateTime _lastTypeTime = DateTime.MinValue;
@@ -350,6 +351,33 @@ namespace PLFileBrowser
                 if (_pathHeader.Parent is Control host) { host.BackColor = bg; if (host.Parent is Control bar) bar.BackColor = bg; }
             }
 
+            public void ShowDriveMenu()
+            {
+                var menu = new ContextMenuStrip { BackColor = NcInactiveHeader, ForeColor = Color.White, Font = new Font("Consolas", 10f, FontStyle.Bold), ShowImageMargin = false };
+                string currentRoot = Path.GetPathRoot(CurrentPath) ?? "";
+                ToolStripMenuItem? selectedItem = null;
+
+                foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+                {
+                    string vol = string.IsNullOrWhiteSpace(d.VolumeLabel) ? d.DriveType.ToString() : d.VolumeLabel;
+                    double freeGb = d.AvailableFreeSpace / 1073741824.0;
+                    double totalGb = d.TotalSize / 1073741824.0;
+                    string label = $"  {d.Name,-4} [{vol}]   ({freeGb:F1} / {totalGb:F1} GB)  ";
+
+                    string targetDrive = d.Name;
+                    var item = new ToolStripMenuItem(label) { ForeColor = Color.White, BackColor = NcInactiveHeader };
+                    item.Click += (s, e) => { LoadDirectory(targetDrive); List.Focus(); };
+                    menu.Items.Add(item);
+
+                    if (d.Name.Equals(currentRoot, StringComparison.OrdinalIgnoreCase)) selectedItem = item;
+                }
+
+                menu.Closed += (s, e) => List.Focus();
+                menu.Show(List, new Point(Math.Max(10, (List.Width - 320) / 2), Math.Max(10, (List.Height - (menu.Items.Count * 26)) / 2)));
+                if (selectedItem != null) selectedItem.Select();
+                else if (menu.Items.Count > 0) menu.Items[0].Select();
+            }
+
             public void RefreshList(string? selectItemName = null)
             {
                 if (CurrentPath != "ES_SEARCH" && Directory.Exists(CurrentPath))
@@ -358,10 +386,9 @@ namespace PLFileBrowser
                     LoadDirectory(CurrentPath, selectItemName, prevIdx);
                 }
             }
-
             public void GoUp()
             {
-                if (CurrentPath == "ES_SEARCH") { LoadDirectory(_driveCombo.SelectedItem?.ToString() ?? "C:\\"); return; }
+                if (CurrentPath == "ES_SEARCH") { LoadDirectory(Directory.Exists(LastFolderPath) ? LastFolderPath : (_driveCombo.SelectedItem?.ToString() ?? "C:\\")); return; }
                 var parent = Directory.GetParent(CurrentPath);
                 if (parent != null) LoadDirectory(parent.FullName, Path.GetFileName(CurrentPath.TrimEnd('\\', '/')));
             }
@@ -380,6 +407,7 @@ namespace PLFileBrowser
                     var dirs = FileService.GetDirectories(targetFull);
                     var files = FileService.GetFiles(targetFull);
                     CurrentPath = targetFull;
+                    LastFolderPath = targetFull;
                     _pathHeader.Text = CurrentPath;
 
                     var root = Path.GetPathRoot(CurrentPath);
@@ -441,7 +469,7 @@ namespace PLFileBrowser
                     _onNavigate(this, CurrentPath, curSel);
                 }
                 CurrentPath = "ES_SEARCH";
-                _pathHeader.Text = $"[ES Sökresultat: {query}] (Backspace eller Ctrl+Z för att gå tillbaka)";
+                _pathHeader.Text = $"[ES Sökresultat: {query} @ {LastFolderPath}] (Backspace eller Ctrl+Z för att gå tillbaka)";
                 List.BeginUpdate(); List.Items.Clear(); List.BackColor = NcBlueBg;
                 foreach (var hit in hits)
                 {

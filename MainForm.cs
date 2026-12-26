@@ -62,6 +62,7 @@ namespace PLFileBrowser
             _searchBox.KeyDown += async (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await RunEsSearchAsync(); }
+                else if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; _activePanel?.List.Focus(); }
                 else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; _activePanel?.List.Focus(); }
             };
 
@@ -346,6 +347,7 @@ namespace PLFileBrowser
             switch (keyData)
             {
                 case Keys.Tab: var target = InactivePanel; SetActivePanel(target); target.List.Focus(); return true;
+                case Keys.Control | Keys.G: _activePanel.ShowDriveMenu(); return true;
                 case Keys.Control | Keys.O: _cmdInputBox.Focus(); return true;
                 case Keys.Control | Keys.Z: UndoLastNavigation(); return true;
                 case Keys.Control | Keys.E: EqualizePanels(); return true;

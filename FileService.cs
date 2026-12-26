@@ -110,6 +110,7 @@ namespace PLFileBrowser
                 }
             }
         }
+
         public static void DeleteMany(IEnumerable<string> paths)
         {
             foreach (var path in paths)
@@ -152,26 +153,11 @@ namespace PLFileBrowser
             else if (Directory.Exists(sourcePath))
                 Directory.Move(sourcePath, destPath);
         }
-
         public static async Task<List<EsSearchHit>> SearchWithEsAsync(string query, string? scopePath = null, int maxResults = 500)
         {
             var results = new List<EsSearchHit>();
             if (string.IsNullOrWhiteSpace(query))
                 return results;
-
-            var flags = $"-n {maxResults} -tsv -no-header -size -dm -attributes -date-format 1";
-            string searchExpr;
-
-            if (string.IsNullOrWhiteSpace(scopePath))
-            {
-                searchExpr = $"\"{query.Replace("\"", "")}\"";
-            }
-            else
-            {
-                string cleanPath = scopePath.TrimEnd('\\');
-                string cleanQuery = query.Replace("\"", "");
-                searchExpr = $"\"{cleanPath}\\\\\" \"{cleanQuery}\"";
-            }
 
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             var oemEncoding = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
@@ -179,7 +165,6 @@ namespace PLFileBrowser
             var psi = new ProcessStartInfo
             {
                 FileName = "es.exe",
-                Arguments = $"{flags} {searchExpr}",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -187,6 +172,25 @@ namespace PLFileBrowser
                 StandardOutputEncoding = oemEncoding,
                 StandardErrorEncoding = oemEncoding
             };
+
+            psi.ArgumentList.Add("-n");
+            psi.ArgumentList.Add(maxResults.ToString());
+            psi.ArgumentList.Add("-tsv");
+            psi.ArgumentList.Add("-no-header");
+            psi.ArgumentList.Add("-size");
+            psi.ArgumentList.Add("-dm");
+            psi.ArgumentList.Add("-attributes");
+            psi.ArgumentList.Add("-date-format");
+            psi.ArgumentList.Add("1");
+
+            if (!string.IsNullOrWhiteSpace(scopePath))
+            {
+                string cleanPath = scopePath.TrimEnd('\\');
+                psi.ArgumentList.Add($"{cleanPath}\\");
+            }
+
+            foreach (var token in query.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                psi.ArgumentList.Add(token);
 
             using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Kunde inte starta es.exe.");
 
