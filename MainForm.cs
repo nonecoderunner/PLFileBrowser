@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -11,6 +12,8 @@ namespace PLFileBrowser
         private readonly PanelSide _leftPanel;
         private readonly PanelSide _rightPanel;
         private PanelSide _activePanel = null!;
+        private readonly Stack<Action> _undoStack = new();
+        private bool _isUndoing = false;
 
         private readonly TableLayoutPanel _split;
         private readonly PreviewBox _leftPreview;
@@ -70,12 +73,8 @@ namespace PLFileBrowser
 
             _split = new TableLayoutPanel
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 2,
-                BackColor = Color.Black,
-                Margin = new Padding(0),
-                Padding = new Padding(2)
+                Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2,
+                BackColor = Color.Black, Margin = new Padding(0), Padding = new Padding(2)
             };
             _split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
             _split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
@@ -83,8 +82,8 @@ namespace PLFileBrowser
             _split.RowStyles.Add(new RowStyle(SizeType.Percent, 0f));
 
             var startDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            _leftPanel = new PanelSide(startDir, SetActivePanel, OpenSelectedItem, CopyPathToClipboard, OnSelectionChanged);
-            _rightPanel = new PanelSide("C:\\", SetActivePanel, OpenSelectedItem, CopyPathToClipboard, OnSelectionChanged);
+            _leftPanel = new PanelSide(startDir, SetActivePanel, OpenSelectedItem, CopyPathToClipboard, OnSelectionChanged, RecordPanelNavigation);
+            _rightPanel = new PanelSide("C:\\", SetActivePanel, OpenSelectedItem, CopyPathToClipboard, OnSelectionChanged, RecordPanelNavigation);
 
             _leftPreview = new PreviewBox();
             _rightPreview = new PreviewBox();
@@ -96,12 +95,8 @@ namespace PLFileBrowser
             var bottomBar = new Panel { Dock = DockStyle.Bottom, Height = 52, BackColor = Color.Black };
             _statusLabel = new Label
             {
-                Dock = DockStyle.Top,
-                Height = 22,
-                BackColor = Color.FromArgb(20, 20, 30),
-                ForeColor = Color.Yellow,
-                Text = " Redo.",
-                TextAlign = ContentAlignment.MiddleLeft
+                Dock = DockStyle.Top, Height = 22, BackColor = Color.FromArgb(20, 20, 30),
+                ForeColor = Color.Yellow, Text = " Redo.", TextAlign = ContentAlignment.MiddleLeft
             };
 
             var fnBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 7, RowCount = 1, Margin = new Padding(0) };
@@ -126,6 +121,39 @@ namespace PLFileBrowser
             SetActivePanel(_leftPanel);
         }
 
+        private void RecordPanelNavigation(PanelSide panel, string oldPath, string? oldSelected)
+        {
+            if (_isUndoing || string.IsNullOrEmpty(oldPath) || oldPath == "ES_SEARCH") return;
+            _undoStack.Push(() =>
+            {
+                if (Directory.Exists(oldPath))
+                {
+                    SetActivePanel(panel);
+                    panel.List.Focus();
+                    panel.LoadDirectory(oldPath, oldSelected);
+                }
+            });
+        }
+
+        private void UndoLastNavigation()
+        {
+            if (_undoStack.Count == 0)
+            {
+                _statusLabel.Text = _isEnglish ? " Nothing to undo." : " Inget att ångra.";
+                return;
+            }
+
+            _isUndoing = true;
+            try
+            {
+                var undoAction = _undoStack.Pop();
+                undoAction();
+                UpdateAllPreviews();
+                _statusLabel.Text = _isEnglish ? $" Undid navigation ({_undoStack.Count} left)." : $" Ångrade mappbyte ({_undoStack.Count} kvar).";
+            }
+            finally { _isUndoing = false; }
+        }
+
         private void OpenCmdInActiveFolder()
         {
             string dir = _activePanel?.CurrentPath ?? "";
@@ -137,31 +165,68 @@ namespace PLFileBrowser
 
             try
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "cmd.exe",
-                    WorkingDirectory = dir,
-                    UseShellExecute = true
-                });
+                Process.Start(new ProcessStartInfo { FileName = "cmd.exe", WorkingDirectory = dir, UseShellExecute = true });
                 _statusLabel.Text = _isEnglish ? $" Opened CMD in: {dir}" : $" Öppnade CMD i: {dir}";
             }
-            catch (Exception ex)
+            catch (Exception ex) { _statusLabel.Text = _isEnglish ? $" Could not open CMD: {ex.Message}" : $" Kunde inte öppna CMD: {ex.Message}"; }
+        }
+
+        private void EqualizePanels()
+        {
+            string srcDir = _activePanel.CurrentPath;
+            if (string.IsNullOrEmpty(srcDir) || srcDir == "ES_SEARCH" || !Directory.Exists(srcDir)) return;
+
+            var targetPanel = InactivePanel;
+            var selected = _activePanel.GetSelectedEntry();
+            string? itemName = (selected != null && !selected.IsParent) ? selected.Name : null;
+
+            targetPanel.LoadDirectory(srcDir, itemName);
+            UpdateAllPreviews();
+            _statusLabel.Text = _isEnglish ? $" Synced other panel to: {srcDir}" : $" Öppnade samma mapp i andra panelen: {srcDir}";
+        }
+
+        private void SwapPanels()
+        {
+            string leftDir = _leftPanel.CurrentPath;
+            string rightDir = _rightPanel.CurrentPath;
+            if (leftDir == "ES_SEARCH" || rightDir == "ES_SEARCH" || !Directory.Exists(leftDir) || !Directory.Exists(rightDir)) return;
+
+            string? leftSel = _leftPanel.GetSelectedEntry() is { IsParent: false } le ? le.Name : null;
+            string? rightSel = _rightPanel.GetSelectedEntry() is { IsParent: false } re ? re.Name : null;
+
+            _isUndoing = true;
+            try
             {
-                _statusLabel.Text = _isEnglish ? $" Could not open CMD: {ex.Message}" : $" Kunde inte öppna CMD: {ex.Message}";
+                _leftPanel.LoadDirectory(rightDir, rightSel);
+                _rightPanel.LoadDirectory(leftDir, leftSel);
             }
+            finally { _isUndoing = false; }
+
+            _undoStack.Push(() =>
+            {
+                _leftPanel.LoadDirectory(leftDir, leftSel);
+                _rightPanel.LoadDirectory(rightDir, rightSel);
+            });
+
+            UpdateAllPreviews();
+            _statusLabel.Text = _isEnglish ? " Swapped panels." : " Bytte plats på panelerna.";
+        }
+
+        private void RefreshAllPanels()
+        {
+            _isUndoing = true;
+            try { _leftPanel.RefreshList(); _rightPanel.RefreshList(); }
+            finally { _isUndoing = false; }
+            UpdateAllPreviews();
+            _statusLabel.Text = _isEnglish ? " Refreshed." : " Uppdaterade listor.";
         }
 
         private Button AddFnButton(TableLayoutPanel bar, int col, string text, Action onClick)
         {
             var btn = new Button
             {
-                Text = text,
-                Dock = DockStyle.Fill,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = NcActiveHeader,
-                ForeColor = Color.Black,
-                Font = new Font("Consolas", 9.5f, FontStyle.Bold),
-                Margin = new Padding(1)
+                Text = text, Dock = DockStyle.Fill, FlatStyle = FlatStyle.Flat, BackColor = NcActiveHeader,
+                ForeColor = Color.Black, Font = new Font("Consolas", 9.5f, FontStyle.Bold), Margin = new Padding(1)
             };
             btn.Click += (s, e) => onClick();
             bar.Controls.Add(btn, col, 0);
@@ -215,34 +280,18 @@ namespace PLFileBrowser
 
             switch (keyData)
             {
-                case Keys.Tab:
-                    var target = InactivePanel;
-                    SetActivePanel(target);
-                    target.List.Focus();
-                    return true;
-                case Keys.Control | Keys.T:
-                    OpenCmdInActiveFolder();
-                    return true;
-                case Keys.Control | Keys.J:
-                    JumpToSelectedPath();
-                    return true;
-                case Keys.F:
-                    if (_previewCheck.Checked)
-                    {
-                        ToggleActivePreviewFullscreen();
-                        return true;
-                    }
-                    break;
+                case Keys.Tab: var target = InactivePanel; SetActivePanel(target); target.List.Focus(); return true;
+                case Keys.Control | Keys.Z: UndoLastNavigation(); return true;
+                case Keys.Control | Keys.E: EqualizePanels(); return true;
+                case Keys.Control | Keys.U: SwapPanels(); return true;
+                case Keys.Control | Keys.R: RefreshAllPanels(); return true;
+                case Keys.Control | Keys.T: OpenCmdInActiveFolder(); return true;
+                case Keys.Control | Keys.J: JumpToSelectedPath(); return true;
+                case Keys.F: if (_previewCheck.Checked) { ToggleActivePreviewFullscreen(); return true; } break;
                 case Keys.Right:
-                case Keys.Control | Keys.Right:
-                    if (_previewCheck.Checked && SeekActivePreview((keyData & Keys.Control) == Keys.Control ? 30.0 : 5.0))
-                        return true;
-                    break;
+                case Keys.Control | Keys.Right: if (_previewCheck.Checked && SeekActivePreview((keyData & Keys.Control) == Keys.Control ? 30.0 : 5.0)) return true; break;
                 case Keys.Left:
-                case Keys.Control | Keys.Left:
-                    if (_previewCheck.Checked && SeekActivePreview((keyData & Keys.Control) == Keys.Control ? -30.0 : -5.0))
-                        return true;
-                    break;
+                case Keys.Control | Keys.Left: if (_previewCheck.Checked && SeekActivePreview((keyData & Keys.Control) == Keys.Control ? -30.0 : -5.0)) return true; break;
                 case Keys.F2: RenameSelected(); return true;
                 case Keys.F5: CopySelected(); return true;
                 case Keys.F6: MoveSelected(); return true;

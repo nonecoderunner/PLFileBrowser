@@ -82,7 +82,7 @@ namespace PLFileBrowser
                 {
                     ClearPreviewContent();
                     FileService.Rename(entry.FullPath, txt.Text.Trim());
-                    _activePanel.RefreshList();
+                    _activePanel.RefreshList(txt.Text.Trim());
                     _statusLabel.Text = _isEnglish ? $" Renamed to: {txt.Text.Trim()}" : $" Bytte namn till: {txt.Text.Trim()}";
                 }
                 catch (Exception ex) { MessageBox.Show(_isEnglish ? $"Rename failed:\n{ex.Message}" : $"Kunde inte byta namn:\n{ex.Message}", _isEnglish ? "Error" : "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error); }
@@ -173,7 +173,7 @@ namespace PLFileBrowser
 
             if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(txt.Text))
             {
-                try { FileService.CreateFolder(_activePanel.CurrentPath, txt.Text.Trim()); _activePanel.RefreshList(); _statusLabel.Text = _isEnglish ? $" Created folder: {txt.Text.Trim()}" : $" Skapade mapp: {txt.Text.Trim()}"; }
+                try { FileService.CreateFolder(_activePanel.CurrentPath, txt.Text.Trim()); _activePanel.RefreshList(txt.Text.Trim()); _statusLabel.Text = _isEnglish ? $" Created folder: {txt.Text.Trim()}" : $" Skapade mapp: {txt.Text.Trim()}"; }
                 catch (Exception ex) { MessageBox.Show(_isEnglish ? $"Could not create folder:\n{ex.Message}" : $"Kunde inte skapa mapp:\n{ex.Message}", _isEnglish ? "Error" : "Fel", MessageBoxButtons.OK, MessageBoxIcon.Error); }
             }
         }
@@ -235,18 +235,25 @@ namespace PLFileBrowser
             private readonly EntryComparer _sorter = new();
             private readonly ComboBox _driveCombo;
             private readonly TextBox _pathHeader = null!;
+            private readonly Action<PanelSide, string, string?> _onNavigate;
+            private bool _suppressDriveEvent = false;
             public string CurrentPath { get; private set; } = "";
             public bool IsPathEditing => _pathHeader.Focused;
             private string _typeBuffer = "";
             private DateTime _lastTypeTime = DateTime.MinValue;
 
-            public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath, Action<PanelSide> onSelectionChanged)
+            public PanelSide(string initialPath, Action<PanelSide> onActivate, Action<PanelSide> onOpen, Action<string> onCopyPath, Action<PanelSide> onSelectionChanged, Action<PanelSide, string, string?> onNavigate)
             {
+                _onNavigate = onNavigate;
                 Container = new Panel { Dock = DockStyle.Fill, BackColor = NcBlueBg, Padding = new Padding(2) };
                 var headerBar = new Panel { Dock = DockStyle.Top, Height = 28, BackColor = NcInactiveHeader };
                 _driveCombo = new ComboBox { Dock = DockStyle.Left, Width = 65, DropDownStyle = ComboBoxStyle.DropDownList };
                 foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady)) _driveCombo.Items.Add(d.Name);
-                _driveCombo.SelectedIndexChanged += (s, e) => { if (_driveCombo.SelectedItem is string drv && !CurrentPath.StartsWith(drv, StringComparison.OrdinalIgnoreCase)) LoadDirectory(drv); };
+                _driveCombo.SelectedIndexChanged += (s, e) =>
+                {
+                    if (!_suppressDriveEvent && _driveCombo.SelectedItem is string drv && !CurrentPath.StartsWith(drv, StringComparison.OrdinalIgnoreCase))
+                        LoadDirectory(drv);
+                };
 
                 var pathHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 5, 6, 0), BackColor = NcInactiveHeader };
                 _pathHeader = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = NcInactiveHeader, ForeColor = Color.White, Font = new Font("Consolas", 10f, FontStyle.Bold) };
@@ -343,7 +350,14 @@ namespace PLFileBrowser
                 if (_pathHeader.Parent is Control host) { host.BackColor = bg; if (host.Parent is Control bar) bar.BackColor = bg; }
             }
 
-            public void RefreshList() { if (CurrentPath != "ES_SEARCH" && Directory.Exists(CurrentPath)) LoadDirectory(CurrentPath); }
+            public void RefreshList(string? selectItemName = null)
+            {
+                if (CurrentPath != "ES_SEARCH" && Directory.Exists(CurrentPath))
+                {
+                    int prevIdx = List.FocusedItem?.Index ?? (List.SelectedIndices.Count > 0 ? List.SelectedIndices[0] : 0);
+                    LoadDirectory(CurrentPath, selectItemName, prevIdx);
+                }
+            }
 
             public void GoUp()
             {
@@ -352,16 +366,29 @@ namespace PLFileBrowser
                 if (parent != null) LoadDirectory(parent.FullName, Path.GetFileName(CurrentPath.TrimEnd('\\', '/')));
             }
 
-            public void LoadDirectory(string path, string? selectItemName = null)
+            public void LoadDirectory(string path, string? selectItemName = null, int fallbackIndex = 0)
             {
                 try
                 {
-                    var dirs = FileService.GetDirectories(path);
-                    var files = FileService.GetFiles(path);
-                    CurrentPath = Path.GetFullPath(path);
+                    string targetFull = Path.GetFullPath(path);
+                    if (!string.IsNullOrEmpty(CurrentPath) && CurrentPath != "ES_SEARCH" && !CurrentPath.Equals(targetFull, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string? curSel = GetSelectedEntry() is { IsParent: false } e ? e.Name : null;
+                        _onNavigate(this, CurrentPath, curSel);
+                    }
+
+                    var dirs = FileService.GetDirectories(targetFull);
+                    var files = FileService.GetFiles(targetFull);
+                    CurrentPath = targetFull;
                     _pathHeader.Text = CurrentPath;
+
                     var root = Path.GetPathRoot(CurrentPath);
-                    if (root != null && _driveCombo.Items.Contains(root)) _driveCombo.SelectedItem = root;
+                    if (root != null && _driveCombo.Items.Contains(root))
+                    {
+                        _suppressDriveEvent = true;
+                        _driveCombo.SelectedItem = root;
+                        _suppressDriveEvent = false;
+                    }
 
                     List.BeginUpdate(); List.Items.Clear(); List.BackColor = NcBlueBg;
                     if (Directory.GetParent(CurrentPath) != null)
@@ -387,23 +414,34 @@ namespace PLFileBrowser
                     }
 
                     List.Sort();
-                    int selectIndex = 0;
+                    int selectIndex = Math.Clamp(fallbackIndex, 0, Math.Max(0, List.Items.Count - 1));
                     if (!string.IsNullOrEmpty(selectItemName))
                     {
                         for (int i = 0; i < List.Items.Count; i++)
                             if (List.Items[i].Tag is FileEntry e && !e.IsParent && e.Name.Equals(selectItemName, StringComparison.OrdinalIgnoreCase)) { selectIndex = i; break; }
                     }
 
-                    if (List.Items.Count > 0) { List.Items[selectIndex].Selected = true; List.Items[selectIndex].Focused = true; List.EnsureVisible(selectIndex); }
+                    if (List.Items.Count > 0)
+                    {
+                        List.Items[selectIndex].Selected = true;
+                        List.Items[selectIndex].Focused = true;
+                        List.EnsureVisible(selectIndex);
+                    }
                     List.EndUpdate(); List.Invalidate();
+                    if (List.FocusedItem != null) List.FocusedItem.Selected = true;
                 }
                 catch (Exception ex) { MessageBox.Show($"Åtkomst nekad eller fel vid läsning av mapp:\n{ex.Message}", "Fel", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
 
             public void ShowSearchResults(string query, List<EsSearchHit> hits)
             {
+                if (!string.IsNullOrEmpty(CurrentPath) && CurrentPath != "ES_SEARCH")
+                {
+                    string? curSel = GetSelectedEntry() is { IsParent: false } e ? e.Name : null;
+                    _onNavigate(this, CurrentPath, curSel);
+                }
                 CurrentPath = "ES_SEARCH";
-                _pathHeader.Text = $"[ES Sökresultat: {query}] (Backspace för att gå tillbaka)";
+                _pathHeader.Text = $"[ES Sökresultat: {query}] (Backspace eller Ctrl+Z för att gå tillbaka)";
                 List.BeginUpdate(); List.Items.Clear(); List.BackColor = NcBlueBg;
                 foreach (var hit in hits)
                 {
