@@ -45,6 +45,13 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
    ```
    Den färdiga programfilen hamnar i `bin\Release\net11.0-windows\PLFileBrowser.exe`.
 
+## Ladda ner (Färdig Release)
+
+Vill du slippa bygga från källkod? Ladda ner den färdiga Windows-versionen direkt:
+
+* **[Ladda ner PLFileBrowser Releases](https:// github.com / nonecoderunner / PLFileBrowser / releases)** — ladda ner `PLFileBrowser-win-x64.zip`, packa upp och kör `PLFileBrowser.exe` *(kräver [.NET 11 Desktop Runtime](https://microsoft.com))*.
+
+
 ## Kortkommandon & Musstyrning
 
 | Kontroll | Åtgärd |

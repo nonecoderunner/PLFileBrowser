@@ -45,6 +45,13 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
    ```
    The compiled executable will be located at `bin\Release\net11.0-windows\PLFileBrowser.exe`.
 
+## Download (Pre-built Release)
+
+Don't want to build from source? Download the pre-built Windows release directly:
+
+* **[Download PLFileBrowser Releases](https:// github.com / nonecoderunner / PLFileBrowser / releases)** — download `PLFileBrowser-win-x64.zip`, extract, and run `PLFileBrowser.exe` *(requires [.NET 11 Desktop Runtime](https://microsoft.com))*.
+
+
 ## Keyboard & Mouse Controls
 
 | Control | Action |
