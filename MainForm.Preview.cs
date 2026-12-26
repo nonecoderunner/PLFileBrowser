@@ -209,6 +209,8 @@ namespace PLFileBrowser
                     : Encoding.UTF8;
 
                 string text = enc.GetString(buf, 0, read);
+                text = text.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", Environment.NewLine);
+
                 if (fs.Length > maxBytes) text += "\r\n\r\n--- [Trunkerat vid 256 KB] ---";
                 return text;
             }
