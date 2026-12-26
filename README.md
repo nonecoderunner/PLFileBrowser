@@ -49,7 +49,7 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 
 Don't want to build from source? Download the pre-built Windows release directly:
 
-* **[Download PLFileBrowser Releases](https://github.com/nonecoderunner/PLFileBrowser/releases)** — download `PLFileBrowser-win-x64.zip`, extract, and run `PLFileBrowser.exe` *(requires [.NET 11 Desktop Runtime](https://microsoft.com/download/dotnet/)*.
+* **[Download PLFileBrowser Releases](https://github.com/nonecoderunner/PLFileBrowser/blob/main/Release/)** — download `PLFileBrowser-win-x64.zip`, extract, and run `PLFileBrowser.exe` *(requires [.NET 11 Desktop Runtime](https://microsoft.com/download/dotnet/)*.
 
 
 ## Keyboard & Mouse Controls
