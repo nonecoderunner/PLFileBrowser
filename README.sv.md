@@ -47,7 +47,6 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 
 ## Kortkommandon & Musstyrning
 
-
 | Kontroll | Åtgärd |
 | :--- | :--- |
 | `Tab` | Byt aktiv panel |
@@ -59,11 +58,12 @@ En snabb, dubbelpanelig filhanterare för Windows i klassisk Norton Commander-st
 | `Högerklick` | Kopiera fullständig sökväg (eller aktuell mapp) till urklipp |
 | `Insert` / `Space` | Markera/avmarkera fil och gå till nästa |
 | `Ctrl + A` | Markera/avmarkera alla i panelen |
-| `Ctrl + Z` | Ångra mappbyte (`Backspace`, `Ctrl+E`, `Ctrl+U`, `Ctrl+J`) |
+| `Ctrl + O` | Hoppa till/från NC-kommandoraden längst ner (`d:`, `cd ..` eller valfritt `cmd`-kommando) |
+| `Ctrl + Z` | Ångra mappbyte (`Backspace`, `Ctrl+E`, `Ctrl+U`, `Ctrl+J`, `cd`, diskbyte) |
 | `Ctrl + E` | Öppna samma mapp i den andra panelen |
 | `Ctrl + U` | Byt plats på vänster och höger panel |
 | `Ctrl + R` | Ladda om båda panelerna och förhandsvisningarna |
-| `Ctrl + T` / `CMD` | Öppna Kommandotolken (`cmd.exe`) i aktiv mapp |
+| `Ctrl + T` / `CMD` | Öppna externt Kommandotolk-fönster (`cmd.exe`) i aktiv mapp |
 | `Ctrl + J` | Hoppa direkt till vald sökträffs mapp oavsett disk |
 | `F` *(med Preview på)* | Öppna aktiv förhandsvisning i helskärm (bild, video, text/NFO) |
 | `Vänster` / `Höger` *(video)* | Spola video -5 sek / +5 sek (`Ctrl + Vänster/Höger` för -30 sek / +30 sek) |

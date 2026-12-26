@@ -47,7 +47,6 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 
 ## Keyboard & Mouse Controls
 
-
 | Control | Action |
 | :--- | :--- |
 | `Tab` | Switch active pane |
@@ -59,11 +58,12 @@ A fast, dual-pane file manager for Windows in classic Norton Commander style, bu
 | `Right-click` | Copy full path of item (or current folder) to clipboard |
 | `Insert` / `Space` | Tag/untag item and advance to next |
 | `Ctrl + A` | Tag/untag all items in active pane |
-| `Ctrl + Z` | Undo folder navigation (`Backspace`, `Ctrl+E`, `Ctrl+U`, `Ctrl+J`) |
+| `Ctrl + O` | Focus/unfocus the bottom NC command line (`d:`, `cd ..`, or any `cmd.exe` command) |
+| `Ctrl + Z` | Undo folder navigation (`Backspace`, `Ctrl+E`, `Ctrl+U`, `Ctrl+J`, `cd`, drive switch) |
 | `Ctrl + E` | Open active folder in the opposite pane (Equalize panels) |
 | `Ctrl + U` | Swap left and right panes |
 | `Ctrl + R` | Refresh both panes and previews |
-| `Ctrl + T` / `CMD` | Open Command Prompt (`cmd.exe`) in active folder |
+| `Ctrl + T` / `CMD` | Open external Command Prompt (`cmd.exe`) in active folder |
 | `Ctrl + J` | Jump to selected search hit's folder on any drive |
 | `F` *(with Preview on)* | Toggle borderless fullscreen for active preview (image, video, text/NFO) |
 | `Left` / `Right` *(video)* | Seek video -5s / +5s (`Ctrl + Left/Right` for -30s / +30s) |
